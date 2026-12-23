@@ -13,81 +13,270 @@ const links = [
   { id: "home", label: "<Home/>", href: "/" },
   { id: "projects", label: "<Projects/>", href: "/projects" },
   { id: "about", label: "<About_Me/>", href: "/about" },
-  { id: "contact", label: "<Contact_Me/>", href: "/contact"},
+  { id: "contact", label: "<Contact_Me/>", href: "/contact" },
 ];
 
-const linkBase =
-  "flex items-center border-b-2 px-2 py-2.5 outline-none transition-colors focus-visible:bg-accent-soft focus-visible:text-accent md:px-3.5 md:py-0";
+const desktopLinkBase =
+  "flex items-center border-b-2 px-3.5 outline-none transition-colors focus-visible:bg-accent-soft focus-visible:text-accent";
 const linkIdle = "border-transparent text-muted hover:bg-accent-soft/60 hover:text-fg";
 const linkActive = "border-accent bg-accent-soft text-accent";
 ---
 
 <header
   id="site-header"
-  class="fixed inset-x-0 top-0 z-20 flex min-h-(--bar-h) flex-wrap items-stretch border-b border-line bg-surface/90 px-3 text-[0.7rem] backdrop-blur transition-shadow data-[scrolled]:shadow-card md:h-(--bar-h) md:grid md:grid-cols-[1fr_auto_1fr] md:px-3.5"
+  class="fixed inset-x-0 top-0 z-20 flex h-[calc(var(--bar-h)+env(safe-area-inset-top))] items-stretch border-b border-line bg-surface/90 px-3 pt-[env(safe-area-inset-top)] text-[0.7rem] backdrop-blur transition-shadow data-[scrolled]:shadow-card md:grid md:grid-cols-[1fr_auto_1fr] md:px-3.5"
 >
   <div class="flex h-(--bar-h) w-full items-center justify-between gap-2 md:contents">
     <a
       href="/"
-      class="flex items-center gap-1 text-accent outline-none focus-visible:underline md:justify-self-start"
+      class="flex min-w-0 items-center text-accent outline-none focus-visible:underline md:justify-self-start"
     >
-      <span>{brand}</span>
+      <span class="truncate">{brand}</span>
     </a>
 
-    <!-- Mobile: theme toggle + menu button live in the top row -->
-    <div class="flex items-center gap-2 md:hidden">
+    <!-- Mobile: compact theme toggle + framed morphing hamburger -->
+    <div class="flex shrink-0 items-center gap-1.5 md:hidden">
       <ThemeToggle class="flex" />
       <button
         id="menu-toggle"
         type="button"
-        class="flex size-7 items-center justify-center rounded text-muted hover:text-fg"
+        class="group/toggle relative flex size-9 cursor-pointer items-center justify-center rounded-md border border-line bg-surface-alt text-fg outline-none transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent"
         aria-label="Toggle navigation"
         aria-expanded="false"
         aria-controls="site-menu"
       >
-        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
+        <span class="relative block h-3 w-4" aria-hidden="true">
+          <span
+            style="--b: 0"
+            class="hamburger-bar top-0 left-0 w-full group-aria-expanded/toggle:top-1/2 group-aria-expanded/toggle:-translate-y-1/2 group-aria-expanded/toggle:rotate-45"
+          ></span>
+          <span
+            style="--b: 1"
+            class="hamburger-bar top-1/2 right-0 w-3/4 -translate-y-1/2 group-hover/toggle:w-full group-aria-expanded/toggle:translate-x-2 group-aria-expanded/toggle:scale-x-0 group-aria-expanded/toggle:opacity-0"
+          ></span>
+          <span
+            style="--b: 2"
+            class="hamburger-bar bottom-0 left-0 w-full group-aria-expanded/toggle:bottom-1/2 group-aria-expanded/toggle:translate-y-1/2 group-aria-expanded/toggle:-rotate-45"
+          ></span>
+        </span>
       </button>
     </div>
   </div>
 
-  <div id="site-menu" class="hidden w-full flex-col pb-2 md:contents">
-    <nav class="flex flex-wrap items-stretch md:justify-self-center" aria-label="Primary">
-      {
-        links.map((link) => (
-          <a
-            href={link.href}
-            class:list={[linkBase, current === link.id ? linkActive : linkIdle]}
-            aria-current={current === link.id ? "page" : undefined}
-          >
-            {link.label}
-          </a>
-        ))
-      }
-    </nav>
+  <!-- Desktop navigation (static) -->
+  <nav class="hidden items-stretch md:flex md:justify-self-center" aria-label="Primary">
+    {
+      links.map((link) => (
+        <a
+          href={link.href}
+          class:list={[desktopLinkBase, current === link.id ? linkActive : linkIdle]}
+          aria-current={current === link.id ? "page" : undefined}
+        >
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
 
-
-    <!-- Desktop: theme toggle sits where Contact/Resume used to be -->
-    <div class="hidden items-center md:flex md:justify-self-end">
-      <ThemeToggle class="flex" />
-    </div>
+  <!-- Desktop theme toggle -->
+  <div class="hidden items-center md:flex md:justify-self-end">
+    <ThemeToggle class="flex" />
   </div>
 </header>
 
+<!-- Mobile backdrop & right-to-left drawer (outside <header> so fixed positioning isn't clipped by backdrop-blur) -->
+<div
+  id="site-menu-backdrop"
+  data-open="false"
+  aria-hidden="true"
+  class="mobile-backdrop fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-30 bg-bg/60 backdrop-blur-[2px] md:hidden"
+></div>
+
+<div
+  id="site-menu"
+  data-open="false"
+  class="mobile-drawer fixed top-[calc(var(--bar-h)+env(safe-area-inset-top))] right-0 bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-40 flex w-[min(17.5rem,78vw)] flex-col border-l border-line bg-surface/95 text-[0.78rem] shadow-card backdrop-blur md:hidden"
+>
+  <p class="border-b border-line px-5 py-3 text-[0.68rem] text-code-comment">// navigation</p>
+  <nav class="flex flex-1 flex-col py-2" aria-label="Mobile">
+    {
+      links.map((link, i) => (
+        <a
+          href={link.href}
+          style={`--i: ${i}`}
+          class:list={[
+            "drawer-link flex items-center gap-3.5 border-l-2 px-5 py-3.5 outline-none focus-visible:bg-accent-soft focus-visible:text-accent",
+            current === link.id ? linkActive : linkIdle,
+          ]}
+          aria-current={current === link.id ? "page" : undefined}
+        >
+          <span class="w-4 shrink-0 text-[0.68rem] text-code-comment select-none tabular-nums" aria-hidden="true">
+            {String(i + 1).padStart(2, "0")}
+          </span>
+          <span>{link.label}</span>
+        </a>
+      ))
+    }
+  </nav>
+</div>
+
+<style>
+  .hamburger-bar {
+    position: absolute;
+    height: 2px;
+    border-radius: 9999px;
+    background-color: currentColor;
+    transform-origin: center;
+    transition:
+      top 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      rotate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+  }
+
+  /* Right-to-left slide drawer (uses transform for universal smoothness) */
+  .mobile-drawer {
+    transform: translateX(100%);
+    visibility: hidden;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 280ms;
+  }
+
+  .mobile-drawer[data-open="true"] {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
+  }
+
+  .mobile-backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease;
+  }
+
+  .mobile-backdrop[data-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer-link {
+    opacity: 0;
+    transform: translateX(14px);
+    transition:
+      opacity 200ms ease,
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .mobile-drawer[data-open="true"] .drawer-link {
+    opacity: 1;
+    transform: translateX(0);
+    transition-delay:
+      calc(var(--i, 0) * 45ms + 60ms),
+      calc(var(--i, 0) * 45ms + 60ms),
+      0ms,
+      0ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* fill-mode: backwards so the middle bar can still fade out when opened */
+    .hamburger-bar {
+      animation: bar-rtl 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-delay: calc(var(--b, 0) * 60ms + 120ms);
+    }
+  }
+
+  @keyframes bar-rtl {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hamburger-bar,
+    .mobile-drawer,
+    .mobile-backdrop,
+    .drawer-link {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+</style>
+
 <script>
-  const header = document.getElementById("site-header")!;
-  const toggle = document.getElementById("menu-toggle")!;
-  const menu = document.getElementById("site-menu")!;
+  let headerAbort: AbortController | undefined;
 
-  toggle.addEventListener("click", () => {
-    const open = toggle.getAttribute("aria-expanded") === "true";
-    toggle.setAttribute("aria-expanded", String(!open));
-    menu.classList.toggle("hidden", open);
-    menu.classList.toggle("flex", !open);
-  });
+  function initHeader() {
+    headerAbort?.abort();
+    const ac = new AbortController();
+    headerAbort = ac;
+    const { signal } = ac;
 
-  const onScroll = () => header.toggleAttribute("data-scrolled", window.scrollY > 4);
-  onScroll();
-  window.addEventListener("scroll", onScroll, { passive: true });
+    const header = document.getElementById("site-header");
+    const toggle = document.getElementById("menu-toggle");
+    const drawer = document.getElementById("site-menu");
+    const backdrop = document.getElementById("site-menu-backdrop");
+    if (!header || !toggle || !drawer) return;
+
+    document.body.classList.remove("max-md:overflow-hidden");
+
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute("aria-expanded", String(open));
+      drawer.dataset.open = String(open);
+      backdrop?.setAttribute("data-open", String(open));
+      document.body.classList.toggle("max-md:overflow-hidden", open);
+    };
+
+    toggle.addEventListener(
+      "click",
+      () => setOpen(toggle.getAttribute("aria-expanded") !== "true"),
+      { signal }
+    );
+
+    backdrop?.addEventListener("click", () => setOpen(false), { signal });
+
+    drawer.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false), { signal });
+    });
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+          setOpen(false);
+          toggle.focus();
+        }
+      },
+      { signal }
+    );
+
+    window.matchMedia("(min-width: 768px)").addEventListener(
+      "change",
+      (e) => {
+        if (e.matches) setOpen(false);
+      },
+      { signal }
+    );
+
+    const onScroll = () => header.toggleAttribute("data-scrolled", window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true, signal });
+
+    document.addEventListener("astro:before-swap", () => ac.abort(), { once: true, signal });
+  }
+
+  initHeader();
+  document.addEventListener("astro:page-load", initHeader);
 </script>

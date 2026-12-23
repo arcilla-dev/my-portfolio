@@ -2,6 +2,7 @@
 interface Props {
   name?: string;
   role?: string;
+  roles?: string[];
   status?: string;
   resumeHref?: string;
 }
@@ -9,47 +10,59 @@ interface Props {
 const {
   name = "Josh Nathaniel Arcilla",
   role = "Full-Stack Developer",
+  roles,
   status = "Open to work",
   resumeHref = "/Josh-Nathaniel-Arcilla-Resume.pdf",
 } = Astro.props;
 
+const roleCycle = roles?.length
+  ? roles
+  : Array.from(
+      new Set([role, "Frontend Developer", "Backend Developer", "Database Designer"])
+    );
 
-const c = (t: string) => `<span class="text-code-comment">${t}</span>`;
-const k = (t: string) => `<span class="text-code-key">${t}</span>`;
-const s = (t: string) => `<span class="text-code-string">${t}</span>`;
+const resumeFilename = resumeHref.split("/").pop() || "resume.pdf";
 
-const developerLines = [
-  c("// More than building interfaces."),
-  c("// Engineering complete solutions."),
-  `${k("const")} developer = {`,
-  `  name: ${s(`"${name}"`)},`,
-  `  role: ${s('"Full-Stack Developer"')},`,
-  `  focus: [`,
-  `    ${s('"frontend development",')}`,
-  `    ${s('"backend development",')}`,
-  `    ${s('"database design"')}`,
-  `  ],`,
-  `  philosophy: ${s('"write code with purpose"')}`,
-  `};`,
-  ``,
-  `${k("export default")} developer;`,
+type Token = { text: string; cls?: string };
+type Line = Token[];
+
+const c = (text: string): Token => ({ text, cls: "text-code-comment" });
+const k = (text: string): Token => ({ text, cls: "text-code-key" });
+const s = (text: string): Token => ({ text, cls: "text-code-string" });
+const t = (text: string): Token => ({ text });
+
+const developerLines: Line[] = [
+  [c("// More than building interfaces.")],
+  [c("// Engineering complete solutions.")],
+  [k("const"), t(" developer = {")],
+  [t("  name: "), s(`"${name}"`), t(",")],
+  [t("  role: "), s(`"${role}"`), t(",")],
+  [t("  focus: [")],
+  [t("    "), s('"frontend development"'), t(",")],
+  [t("    "), s('"backend development"'), t(",")],
+  [t("    "), s('"database design"')],
+  [t("  ],")],
+  [t("  philosophy: "), s('"write code with purpose"')],
+  [t("};")],
+  [t("")],
+  [k("export default"), t(" developer;")],
 ];
 
-const stackLines = [
-  c("// What I build with"),
-  `${k("const")} stack = {`,
-  `  frontend: [`,
-  `    ${s('"Astro", "React",')}`,  
-  `    ${s('"Next.js", "Tailwind CSS"')}`, 
-  `  ],`,  
-  `  backend: [${s('"Spring Boot", "Supabase"')}],`,
-  `  database: [${s('"MySQL", "PostgreSQL"')}],`,  
-  `  developerTools: [`,
-  `    ${s('"GitHub", "Docker", "Vercel"')}`,   
-  `  ]`, 
-  `};`,
-  ``,
-  `${k("export default")} stack;`,
+const stackLines: Line[] = [
+  [c("// What I build with")],
+  [k("const"), t(" stack = {")],
+  [t("  frontend: [")],
+  [t("    "), s('"Astro"'), t(", "), s('"React"'), t(",")],
+  [t("    "), s('"Next.js"'), t(", "), s('"Tailwind CSS"')],
+  [t("  ],")],
+  [t("  backend: ["), s('"Spring Boot"'), t(", "), s('"Supabase"'), t("],")],
+  [t("  database: ["), s('"MySQL"'), t(", "), s('"PostgreSQL"'), t("],")],
+  [t("  developerTools: [")],
+  [t("    "), s('"GitHub"'), t(", "), s('"Docker"'), t(", "), s('"Vercel"')],
+  [t("  ]")],
+  [t("};")],
+  [t("")],
+  [k("export default"), t(" stack;")],
 ];
 
 const files = [
@@ -57,146 +70,667 @@ const files = [
   { id: "stack", name: "stack.js", lines: stackLines },
 ];
 
-const plain = (lines: string[]) => lines.join("\n").replace(/<[^>]+>/g, "");
+const plain = (lines: Line[]) =>
+  lines.map((line) => line.map((tok) => tok.text).join("")).join("\n");
 
 const btn =
-  "inline-flex items-center rounded-md border px-3.5 py-2 text-[0.75rem] outline-none transition-all focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+  "inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-[0.75rem] outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 ---
 
 <section
-  class="grid w-full max-w-[65rem] grid-cols-1 items-center gap-10 md:grid-cols-[1fr_23.75rem] md:gap-14"
+  data-hero
+  class="grid w-full max-w-[65rem] grid-cols-1 items-center gap-7 sm:gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] md:gap-14"
 >
-  <div class="motion-safe:animate-fade-up">
+  <!-- Left column: staggered entrance -->
+  <div class="min-w-0">
     <span
-      class="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[0.7rem] text-muted"
+      class="hero-stagger mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[0.7rem] text-muted"
+      style="--d: 0ms"
     >
-      <span class="relative flex size-2">
+      <span class="relative flex size-2" aria-hidden="true">
         <span class="absolute inline-flex size-full rounded-full bg-accent opacity-60 motion-safe:animate-ping"></span>
         <span class="relative inline-flex size-2 rounded-full bg-accent"></span>
       </span>
       {status}
     </span>
 
-    <p class="mb-3 text-[0.95rem] text-muted">Hi everyone, I am</p>
-    <h1 class="mb-6 max-w-[16ch] text-[2.25rem] leading-[1.15] md:text-[3.25rem] font-normal tracking-wide max-md:max-w-none">
+    <p
+      class="hero-stagger mb-3 text-[0.95rem] text-muted"
+      style="--d: 65ms"
+    >
+      Hi everyone, I am
+    </p>
+
+    <h1
+      class="hero-stagger mb-4 max-w-[16ch] text-[clamp(1.85rem,8vw,3.25rem)] leading-[1.12] font-normal tracking-wide max-md:max-w-none sm:mb-6"
+      style="--d: 130ms"
+    >
       {name}
     </h1>
-    <p class="mb-8 flex items-center text-[1.2rem] text-accent">
-      &gt;&nbsp;{role}
-      <span class="ml-1.5 inline-block h-[1.1em] w-[0.55ch] bg-accent motion-safe:animate-blink" aria-hidden="true"></span>
+
+    <p
+      class="hero-stagger mb-6 flex min-h-[1.6em] items-center text-[clamp(1rem,4.5vw,1.2rem)] sm:mb-8 text-accent"
+      style="--d: 195ms"
+    >
+      <span aria-hidden="true">&gt;&nbsp;</span>
+      <span data-role-typer data-roles={JSON.stringify(roleCycle)}>{role}</span>
+      <span
+        data-role-cursor
+        class="ml-1 inline-block h-[1.1em] w-[0.55ch] bg-accent motion-safe:animate-blink"
+        aria-hidden="true"
+      ></span>
     </p>
 
-    <p class="mb-9 text-[0.85rem] leading-[1.7] text-muted">
-      // Building scalable application with an<br />
-      // emphasis on  performance and usability.
+    <p
+      class="hero-stagger mb-6 text-[0.82rem] leading-[1.65] sm:mb-9 sm:text-[0.85rem] sm:leading-[1.7] text-muted"
+      style="--d: 260ms"
+    >
+      // Building scalable applications with an<br />
+      // emphasis on performance and usability.
     </p>
 
-    <div class="flex flex-wrap gap-3">
-      <a href="/projects" class:list={[btn, "border-accent bg-accent text-bg hover:brightness-110"]}>
-        view_projects()
+    <div class="hero-stagger flex flex-wrap gap-2.5 sm:gap-3" style="--d: 325ms">
+      <a
+        href="/projects"
+        class:list={[
+          btn,
+          "btn-sheen group relative overflow-hidden border-accent bg-accent text-bg hover:brightness-110 active:scale-[0.98]",
+          "min-h-[40px] flex-1 justify-center whitespace-nowrap sm:flex-initial",
+        ]}
+      >
+        <span class="relative z-10">view_projects()</span>
+        <svg
+          viewBox="0 0 24 24"
+          class="relative z-10 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
       </a>
-      <a href={resumeHref} download="Josh-Nathaniel-Arcilla-Resume.pdf" class:list={[btn, "border-line text-fg hover:border-accent hover:text-accent"]}>
-        download_resume()
+
+      <a
+        href={resumeHref}
+        download={resumeFilename}
+        class:list={[
+          btn,
+          "group border-line bg-surface/60 text-fg hover:border-accent hover:text-accent active:scale-[0.98]",
+          "min-h-[40px] flex-1 justify-center whitespace-nowrap sm:flex-initial",
+        ]}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="size-3.5 transition-transform duration-200 group-hover:translate-y-0.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        <span>download_resume()</span>
       </a>
     </div>
   </div>
 
-  <div
-    id="code-card"
-    class="overflow-hidden rounded-lg border border-line bg-surface text-[0.7rem] shadow-card transition-transform duration-300 hover:-translate-y-1 motion-safe:animate-fade-up [animation-delay:150ms]"
-  >
-    <div class="flex items-stretch justify-between border-b border-line bg-surface-alt">
-      <div role="tablist" aria-label="Code files" class="flex">
-        {
-          files.map((f, i) => (
-            <button
-              type="button"
-              role="tab"
-              id={`tab-${f.id}`}
-              data-tab={f.id}
-              aria-controls={`panel-${f.id}`}
-              aria-selected={i === 0 ? "true" : "false"}
-              class="flex cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-4 py-3 text-muted outline-none transition-colors hover:text-fg aria-selected:border-accent aria-selected:text-fg"
+  <!-- Right column: tilt + spotlight + sliding tab bar + line cascade -->
+  <div data-card-stage class="min-w-0 hero-card-enter">
+    <div
+      id="code-card"
+      data-code-card
+      class="group/card relative overflow-hidden rounded-lg border border-line bg-surface text-[0.7rem] shadow-card will-change-transform"
+    >
+      <!-- Cursor-tracked accent spotlight (theme-safe via currentColor) -->
+      <div
+        class="card-spotlight pointer-events-none absolute inset-0 z-10 text-accent opacity-0 transition-opacity duration-300 group-hover/card:opacity-[0.09]"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Tab header -->
+      <div class="relative z-20 flex items-stretch justify-between border-b border-line bg-surface-alt">
+        <div role="tablist" aria-label="Code files" data-tablist class="relative flex">
+          {
+            files.map((f, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${f.id}`}
+                data-tab={f.id}
+                aria-controls={`panel-${f.id}`}
+                aria-selected={i === 0 ? "true" : "false"}
+                tabindex={i === 0 ? 0 : -1}
+                class="tab-btn flex cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-4 py-3 text-muted outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-selected:text-fg"
+              >
+                <span class="text-accent" aria-hidden="true">JS</span>
+                {f.name}
+              </button>
+            ))
+          }
+          <span
+            data-tab-indicator
+            aria-hidden="true"
+            class="pointer-events-none absolute bottom-0 left-0 h-[2px] w-0 bg-accent opacity-0 transition-[transform,width,opacity] duration-250 ease-out"
+          ></span>
+        </div>
+
+        <div class="flex items-center gap-3 pr-4">
+          <button
+            type="button"
+            id="copy-code"
+            data-copy-btn
+            class="flex cursor-pointer items-center gap-1 rounded px-1.5 py-1 text-muted outline-none transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="Copy code"
+          >
+            <svg
+              data-icon-copy
+              viewBox="0 0 24 24"
+              class="size-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <span class="text-accent">JS</span>
-              {f.name}
-            </button>
-          ))
-        }
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+            </svg>
+            <svg
+              data-icon-check
+              viewBox="0 0 24 24"
+              class="hidden size-3.5 text-accent"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path class="check-draw" d="M5 13l4 4L19 7" />
+            </svg>
+            <span data-copy-label aria-live="polite">copy</span>
+          </button>
+          <span class="relative flex size-[7px]" aria-hidden="true">
+            <span class="absolute inline-flex size-full rounded-full bg-accent opacity-45 motion-safe:animate-ping [animation-duration:2.8s]"></span>
+            <span class="relative inline-flex size-[7px] rounded-full bg-accent"></span>
+          </span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-3 pr-4">
-        <button
-          type="button"
-          id="copy-code"
-          class="flex cursor-pointer items-center gap-1 text-muted transition-colors hover:text-accent"
-          aria-label="Copy code"
-        >
-          <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V6a2 2 0 012-2h9" />
-          </svg>
-          <span data-copy-label>copy</span>
-        </button>
-        <span class="size-[7px] rounded-full bg-accent" aria-hidden="true"></span>
+      <!-- Code panels (keeps original ol/li structure; whitespace-pre sits inside inner span only) -->
+      {
+        files.map((f, i) => (
+          <ol
+            role="tabpanel"
+            id={`panel-${f.id}`}
+            aria-labelledby={`tab-${f.id}`}
+            data-panel={f.id}
+            data-code={plain(f.lines)}
+            class:list={[
+              "relative z-20 m-0 min-h-[19.5rem] list-none overflow-x-auto p-4",
+              { hidden: i !== 0, "is-entering": i === 0 },
+            ]}
+          >
+            {f.lines.map((line, n) => (
+              <li
+                data-line={n + 1}
+                style={`--i: ${n}`}
+                class="code-line flex min-h-[1.6em] cursor-default gap-3.5 rounded-sm px-1 leading-[1.6] transition-colors duration-150 hover:bg-accent-soft data-[active]:bg-accent-soft"
+              >
+                <span class="w-4 shrink-0 text-code-comment select-none tabular-nums" aria-hidden="true">
+                  {String(n + 1).padStart(2, "0")}
+                </span>
+                <span class="whitespace-pre">{line.map((tok) => (tok.cls ? <span class={tok.cls}>{tok.text}</span> : tok.text))}</span>
+              </li>
+            ))}
+          </ol>
+        ))
+      }
+
+      <!-- Status bar -->
+      <div class="relative z-20 flex items-center justify-between border-t border-line bg-surface-alt/50 px-4 py-3 text-muted">
+        <span>Understand. Build. Test. Iterate.</span>
+        <span class="flex items-center gap-3">
+          <span data-line-status class="hidden tabular-nums sm:inline">Ln 01</span>
+          <span class="hidden sm:inline">UTF-8</span>
+          <span class="text-accent" aria-hidden="true">&lt;/&gt;</span>
+        </span>
       </div>
-    </div>
-
-    {
-      files.map((f, i) => (
-        <ol
-          role="tabpanel"
-          id={`panel-${f.id}`}
-          aria-labelledby={`tab-${f.id}`}
-          data-panel={f.id}
-          data-code={plain(f.lines)}
-          class:list={["m-0 min-h-[19.5rem] list-none overflow-x-auto p-4", { hidden: i !== 0 }]}
-        >
-          {f.lines.map((line, n) => (
-            <li class="group flex min-h-[1.6em] gap-3.5 rounded-sm leading-[1.6] whitespace-pre hover:bg-accent-soft">
-              <span class="w-4 shrink-0 text-code-comment select-none">
-                {String(n + 1).padStart(2, "0")}
-              </span>
-              <span set:html={line} />
-            </li>
-          ))}
-        </ol>
-      ))
-    }
-
-    <div class="flex items-center justify-between border-t border-line px-4 py-3 text-muted">
-      <span>Understand. Build. Test. Iterate.</span>
-      <span class="flex items-center gap-3">
-        <span class="hidden sm:inline">UTF-8</span>
-        <span class="text-accent" aria-hidden="true">&lt;/&gt;</span>
-      </span>
     </div>
   </div>
 </section>
 
-<script>
-  const card = document.getElementById("code-card")!;
-  const tabs = card.querySelectorAll<HTMLButtonElement>("[data-tab]");
-  const panels = card.querySelectorAll<HTMLElement>("[data-panel]");
-  const copyBtn = document.getElementById("copy-code")!;
-  const copyLabel = copyBtn.querySelector<HTMLElement>("[data-copy-label]")!;
-
-  function select(id: string) {
-    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === id)));
-    panels.forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== id));
+<style>
+  /* Progressive fallback border until sliding indicator initializes */
+  [data-tablist]:not([data-indicator-ready]) .tab-btn[aria-selected="true"] {
+    border-bottom-color: currentColor;
   }
 
-  tabs.forEach((t) => t.addEventListener("click", () => select(t.dataset.tab!)));
+  .card-spotlight {
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      currentColor,
+      transparent 70%
+    );
+  }
 
-  copyBtn.addEventListener("click", async () => {
-    const active = card.querySelector<HTMLElement>("[data-panel]:not(.hidden)");
-    if (!active?.dataset.code) return;
-    try {
-      await navigator.clipboard.writeText(active.dataset.code);
-      copyLabel.textContent = "copied!";
-    } catch {
-      copyLabel.textContent = "failed";
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-stagger {
+      animation: hero-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: var(--d, 0ms);
     }
-    setTimeout(() => (copyLabel.textContent = "copy"), 1500);
-  });
+
+    .hero-card-enter {
+      animation: card-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: 180ms;
+    }
+
+    [data-panel].is-entering .code-line {
+      animation: line-reveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i, 0) * 26ms);
+    }
+
+    /* Shimmer sweep on primary CTA */
+    .btn-sheen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-120%) skewX(-18deg);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.28),
+        transparent
+      );
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .btn-sheen:hover::after {
+      transform: translateX(120%) skewX(-18deg);
+    }
+
+    .check-draw {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      animation: draw-check 0.28s ease-out forwards;
+    }
+  }
+
+  /* Touch-only motion (no cursor / no hover) */
+  @media (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
+    .card-spotlight {
+      background: radial-gradient(
+        240px circle at 50% 50%,
+        currentColor,
+        transparent 70%
+      );
+      will-change: transform, opacity;
+      animation: spotlight-drift 8s ease-in-out infinite;
+    }
+
+    /* When actively tapped, pause the drift and spotlight the tap position */
+    [data-code-card].is-touching .card-spotlight {
+      animation: none;
+      opacity: 0.14;
+      transform: none;
+      background: radial-gradient(
+        220px circle at var(--mx, 50%) var(--my, 50%),
+        currentColor,
+        transparent 70%
+      );
+    }
+
+    .btn-sheen::after {
+      animation: cta-sheen-idle 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .code-line[data-active] {
+      animation: line-tap-flash 0.35s ease-out;
+    }
+  }
+
+  @keyframes spotlight-drift {
+    0%,
+    100% {
+      transform: translate(-24%, -20%) scale(0.95);
+      opacity: 0.05;
+    }
+    50% {
+      transform: translate(24%, 20%) scale(1.08);
+      opacity: 0.1;
+    }
+  }
+
+  @keyframes cta-sheen-idle {
+    0%,
+    84% {
+      transform: translateX(-120%) skewX(-18deg);
+    }
+    100% {
+      transform: translateX(120%) skewX(-18deg);
+    }
+  }
+
+  @keyframes line-tap-flash {
+    0% {
+      filter: brightness(1.3);
+    }
+    100% {
+      filter: brightness(1);
+    }
+  }
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes card-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes line-reveal {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes draw-check {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
+
+<script>
+  function initHero() {
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+    document.querySelectorAll<HTMLElement>("[data-hero]").forEach((hero) => {
+      if (hero.dataset.ready === "true") return;
+      hero.dataset.ready = "true";
+
+      const card = hero.querySelector<HTMLElement>("[data-code-card]");
+      const tablist = hero.querySelector<HTMLElement>("[data-tablist]");
+      const indicator = hero.querySelector<HTMLElement>("[data-tab-indicator]");
+      const tabs = Array.from(hero.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+      const panels = Array.from(hero.querySelectorAll<HTMLElement>("[data-panel]"));
+      const copyBtn = hero.querySelector<HTMLButtonElement>("[data-copy-btn]");
+      const copyLabel = copyBtn?.querySelector<HTMLElement>("[data-copy-label]");
+      const copyIcon = copyBtn?.querySelector<SVGElement>("[data-icon-copy]");
+      const checkIcon = copyBtn?.querySelector<SVGElement>("[data-icon-check]");
+      const lineStatus = hero.querySelector<HTMLElement>("[data-line-status]");
+      const roleEl = hero.querySelector<HTMLElement>("[data-role-typer]");
+      const cursorEl = hero.querySelector<HTMLElement>("[data-role-cursor]");
+
+      let copyTimer: number | undefined;
+      let typeTimer: number | undefined;
+
+      // 1. Sliding active tab indicator
+      function moveIndicator(tab: HTMLButtonElement | undefined, instant = false) {
+        if (!indicator || !tablist || !tab) return;
+        if (instant) indicator.style.transitionDuration = "0ms";
+        indicator.style.width = `${tab.offsetWidth}px`;
+        indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+        indicator.style.opacity = "1";
+        tablist.dataset.indicatorReady = "true";
+        if (instant) {
+          requestAnimationFrame(() => {
+            indicator.style.transitionDuration = "";
+          });
+        }
+      }
+
+      moveIndicator(tabs[0], true);
+      if (tablist) {
+        const ro = new ResizeObserver(() => {
+          const activeTab = tabs.find((t) => t.getAttribute("aria-selected") === "true");
+          moveIndicator(activeTab, true);
+        });
+        ro.observe(tablist);
+        document.addEventListener("astro:before-swap", () => ro.disconnect(), { once: true });
+      }
+
+      // 2. Tab switching + line cascade replay + keyboard navigation
+      function select(id: string, focusTab = false) {
+        let activeTab: HTMLButtonElement | undefined;
+        tabs.forEach((tab) => {
+          const active = tab.dataset.tab === id;
+          tab.setAttribute("aria-selected", String(active));
+          tab.tabIndex = active ? 0 : -1;
+          if (active) {
+            activeTab = tab;
+            if (focusTab) tab.focus();
+          }
+        });
+        moveIndicator(activeTab);
+
+        panels.forEach((panel) => {
+          const show = panel.dataset.panel === id;
+          panel.classList.toggle("hidden", !show);
+          if (show) {
+            panel.classList.remove("is-entering");
+            if (!prefersReduced) {
+              void panel.offsetWidth; // trigger reflow so line cascade replays cleanly
+              panel.classList.add("is-entering");
+            }
+          }
+        });
+
+        if (lineStatus) lineStatus.textContent = "Ln 01";
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => select(tab.dataset.tab!));
+        tab.addEventListener("keydown", (e) => {
+          let next: number | null = null;
+          if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
+          if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+          if (e.key === "Home") next = 0;
+          if (e.key === "End") next = tabs.length - 1;
+          if (next === null) return;
+          e.preventDefault();
+          select(tabs[next].dataset.tab!, true);
+        });
+      });
+
+      // 3. Interactive line highlight & VS Code-style Ln readout
+      panels.forEach((panel) => {
+        const lines = Array.from(panel.querySelectorAll<HTMLElement>("[data-line]"));
+        const setLine = (el: HTMLElement, lock = false) => {
+          if (lineStatus && el.dataset.line) {
+            lineStatus.textContent = `Ln ${String(el.dataset.line).padStart(2, "0")}`;
+          }
+          if (lock) {
+            lines.forEach((l) => l.removeAttribute("data-active"));
+            el.setAttribute("data-active", "");
+          }
+        };
+        lines.forEach((line) => {
+          line.addEventListener("mouseenter", () => setLine(line));
+          line.addEventListener("click", () => setLine(line, true));
+        });
+      });
+
+      // 4. Copy button with animated check icon
+      copyBtn?.addEventListener("click", async () => {
+        const active = panels.find((p) => !p.classList.contains("hidden"));
+        if (!active?.dataset.code || !copyLabel) return;
+        window.clearTimeout(copyTimer);
+        try {
+          await navigator.clipboard.writeText(active.dataset.code);
+          copyLabel.textContent = "copied!";
+          copyIcon?.classList.add("hidden");
+          checkIcon?.classList.remove("hidden");
+        } catch {
+          copyLabel.textContent = "failed";
+        }
+        copyTimer = window.setTimeout(() => {
+          copyLabel.textContent = "copy";
+          checkIcon?.classList.add("hidden");
+          copyIcon?.classList.remove("hidden");
+        }, 1600);
+      });
+
+      // 5. Subtle 3D tilt + spotlight glow on desktop fine pointers
+      if (card && finePointer && !prefersReduced) {
+        let raf = 0;
+        card.addEventListener("pointermove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const px = x / rect.width - 0.5;
+          const py = y / rect.height - 0.5;
+
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => {
+            card.style.setProperty("--mx", `${x}px`);
+            card.style.setProperty("--my", `${y}px`);
+            card.style.transition = "transform 80ms linear";
+            card.style.transform = `perspective(1000px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateY(-2px)`;
+          });
+        });
+
+        card.addEventListener("pointerleave", () => {
+          cancelAnimationFrame(raf);
+          card.style.transition = "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)";
+          card.style.transform = "";
+        });
+      } else if (card && !prefersReduced) {
+        // Touch / mobile: tactile tilt + spotlight pulse on tap (never blocks scrolling)
+        let releaseTimer: number | undefined;
+
+        const resetCard = () => {
+          window.clearTimeout(releaseTimer);
+          card.classList.remove("is-touching");
+          card.style.transition = "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)";
+          card.style.transform = "";
+        };
+
+        card.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (e.pointerType === "mouse") return;
+            window.clearTimeout(releaseTimer);
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const px = x / rect.width - 0.5;
+            const py = y / rect.height - 0.5;
+
+            card.style.setProperty("--mx", `${x}px`);
+            card.style.setProperty("--my", `${y}px`);
+            card.classList.add("is-touching");
+            card.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+            card.style.transform = `perspective(1000px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) scale(0.992)`;
+            // Safety reset in case a mobile browser skips pointerup/pointercancel
+            releaseTimer = window.setTimeout(resetCard, 1200);
+          },
+          { passive: true }
+        );
+
+        card.addEventListener(
+          "pointerup",
+          () => {
+            window.clearTimeout(releaseTimer);
+            releaseTimer = window.setTimeout(resetCard, 180);
+          },
+          { passive: true }
+        );
+
+        card.addEventListener("pointercancel", resetCard, { passive: true });
+      }
+
+      // 6. Subtle role typewriter cycle (starts on initial role prop)
+      if (roleEl && !prefersReduced) {
+        let roles: string[] = [];
+        try {
+          roles = JSON.parse(roleEl.dataset.roles || "[]");
+        } catch {
+          roles = [];
+        }
+
+        if (roles.length > 1) {
+          let roleIndex = 0;
+          let charIndex = roles[0].length;
+          let deleting = false;
+
+          const setTypingState = (typing: boolean) => {
+            cursorEl?.classList.toggle("motion-safe:animate-blink", !typing);
+          };
+
+          const tick = () => {
+            const current = roles[roleIndex];
+            if (!deleting) {
+              setTypingState(true);
+              charIndex++;
+              roleEl.textContent = current.slice(0, charIndex);
+              if (charIndex >= current.length) {
+                setTypingState(false);
+                deleting = true;
+                typeTimer = window.setTimeout(tick, 2200);
+                return;
+              }
+              typeTimer = window.setTimeout(tick, 58);
+            } else {
+              setTypingState(true);
+              charIndex--;
+              roleEl.textContent = current.slice(0, charIndex);
+              if (charIndex <= 0) {
+                deleting = false;
+                roleIndex = (roleIndex + 1) % roles.length;
+                setTypingState(false);
+                typeTimer = window.setTimeout(tick, 320);
+                return;
+              }
+              typeTimer = window.setTimeout(tick, 32);
+            }
+          };
+
+          typeTimer = window.setTimeout(() => {
+            deleting = true;
+            tick();
+          }, 2600);
+
+          document.addEventListener(
+            "astro:before-swap",
+            () => window.clearTimeout(typeTimer),
+            { once: true }
+          );
+        }
+      }
+    });
+  }
+
+  initHero();
+  document.addEventListener("astro:page-load", initHero);
 </script>

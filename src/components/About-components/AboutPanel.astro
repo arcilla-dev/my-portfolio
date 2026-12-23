@@ -1,0 +1,318 @@
+---
+import { highlightLine } from "../../utils/highlightMarkdown";
+import type { AboutFile } from "../../data/about";
+
+interface Props {
+  file: AboutFile;
+  folderLabel: string;
+  index: number;
+  total: number;
+  isDefault?: boolean;
+}
+
+const { file, folderLabel, index, total, isDefault = false } = Astro.props;
+
+type InlineToken = { text: string; bold?: boolean };
+type OrderedEntry = { text: string; subItems: string[] };
+type Block =
+  | { type: "h1"; text: string }
+  | { type: "h2"; text: string }
+  | { type: "p"; text: string }
+  | { type: "ul"; items: string[] }
+  | { type: "ol"; items: OrderedEntry[] }
+  | { type: "quote"; text: string }
+  | { type: "hr" };
+
+function parseInline(input: string): InlineToken[] {
+  const tokens: InlineToken[] = [];
+  const pattern = /\*\*([^*]+)\*\*/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(input)) !== null) {
+    if (match.index > last) tokens.push({ text: input.slice(last, match.index) });
+    tokens.push({ text: match[1], bold: true });
+    last = match.index + match[0].length;
+  }
+  if (last < input.length) tokens.push({ text: input.slice(last) });
+  return tokens;
+}
+
+function parseBlocks(rawLines: string[]): Block[] {
+  const blocks: Block[] = [];
+  let para: string[] = [];
+  let hadBlank = false;
+
+  const flushPara = () => {
+    if (para.length) {
+      blocks.push({ type: "p", text: para.join(" ") });
+      para = [];
+    }
+  };
+
+  for (const raw of rawLines) {
+    const trimmed = raw.trim();
+    const indent = raw.match(/^\s*/)?.[0].length ?? 0;
+
+    if (!trimmed) {
+      flushPara();
+      hadBlank = true;
+      continue;
+    }
+
+    if (trimmed === "---") {
+      flushPara();
+      blocks.push({ type: "hr" });
+      hadBlank = false;
+      continue;
+    }
+
+    if (trimmed.startsWith("## ")) {
+      flushPara();
+      blocks.push({ type: "h2", text: trimmed.slice(3).trim() });
+      hadBlank = false;
+      continue;
+    }
+
+    if (trimmed.startsWith("# ")) {
+      flushPara();
+      blocks.push({ type: "h1", text: trimmed.slice(2).trim() });
+      hadBlank = false;
+      continue;
+    }
+
+    if (trimmed.startsWith("> ")) {
+      flushPara();
+      const prev = blocks.at(-1);
+      const quoteText = trimmed.slice(2).trim();
+      if (prev?.type === "quote" && !hadBlank) {
+        prev.text += ` ${quoteText}`;
+      } else {
+        blocks.push({ type: "quote", text: quoteText });
+      }
+      hadBlank = false;
+      continue;
+    }
+
+    const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+    if (olMatch) {
+      flushPara();
+      const prev = blocks.at(-1);
+      // Merge consecutive numbered items even if separated by a blank line
+      if (prev?.type === "ol") {
+        prev.items.push({ text: olMatch[1].trim(), subItems: [] });
+      } else {
+        blocks.push({ type: "ol", items: [{ text: olMatch[1].trim(), subItems: [] }] });
+      }
+      hadBlank = false;
+      continue;
+    }
+
+    if (trimmed.startsWith("- ")) {
+      flushPara();
+      const itemText = trimmed.slice(2).trim();
+      const prev = blocks.at(-1);
+
+      if (prev?.type === "ol" && indent >= 2 && !hadBlank) {
+        prev.items.at(-1)?.subItems.push(itemText);
+      } else if (prev?.type === "ul" && !hadBlank) {
+        prev.items.push(itemText);
+      } else {
+        blocks.push({ type: "ul", items: [itemText] });
+      }
+      hadBlank = false;
+      continue;
+    }
+
+    // Wrapped continuation lines for nested sub-bullets or standard bullets
+    const prev = blocks.at(-1);
+    if (indent >= 2 && !hadBlank && prev) {
+      if (prev.type === "ol") {
+        const lastItem = prev.items.at(-1);
+        if (lastItem?.subItems.length) {
+          lastItem.subItems[lastItem.subItems.length - 1] += ` ${trimmed}`;
+          continue;
+        }
+        if (lastItem) {
+          lastItem.text += ` ${trimmed}`;
+          continue;
+        }
+      }
+      if (prev.type === "ul" && prev.items.length) {
+        prev.items[prev.items.length - 1] += ` ${trimmed}`;
+        continue;
+      }
+    }
+
+    para.push(trimmed);
+    hadBlank = false;
+  }
+
+  flushPara();
+  return blocks;
+}
+
+const blocks = parseBlocks(file.lines);
+const rawText = file.lines.join("\n");
+const stepText = `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+---
+
+<article
+  id={`panel-${file.id}`}
+  data-panel={file.id}
+  data-name={file.name}
+  data-label={file.label}
+  data-folder={folderLabel}
+  data-copy={rawText}
+  aria-label={file.label}
+  hidden={!isDefault}
+  class="about-panel min-w-0 overflow-hidden rounded-xl border border-line bg-surface/94 shadow-card backdrop-blur-[2px]"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-alt/40 px-4 py-2.5 text-[0.68rem] sm:px-6">
+    <div class="flex min-w-0 items-center gap-2">
+      <span class="font-medium text-accent tabular-nums">{stepText}</span>
+      <span class="truncate text-code-comment">// {folderLabel} / {file.name}</span>
+    </div>
+    {file.summary && <span class="hidden text-muted sm:inline">{file.summary}</span>}
+  </div>
+
+  <!-- Reader view (default) -->
+  <div data-view="reader" class="space-y-5 px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-7">
+    {
+      blocks.map((block) => {
+        if (block.type === "h1") {
+          return (
+            <h2 class="text-[clamp(1.2rem,3.6vw,1.5rem)] font-medium tracking-tight text-fg">
+              {block.text}
+            </h2>
+          );
+        }
+        if (block.type === "h2") {
+          return (
+            <h3 class="flex items-center gap-2 pt-2 text-[0.95rem] font-medium text-fg sm:text-[1rem]">
+              <span class="text-accent select-none" aria-hidden="true">//</span>
+              <span>{block.text}</span>
+            </h3>
+          );
+        }
+        if (block.type === "p") {
+          return (
+            <p class="max-w-[66ch] text-[0.86rem] leading-[1.78] text-muted sm:text-[0.88rem]">
+              {parseInline(block.text).map((tok) =>
+                tok.bold ? (
+                  <strong class="font-medium text-fg">{tok.text}</strong>
+                ) : (
+                  tok.text
+                )
+              )}
+            </p>
+          );
+        }
+        if (block.type === "ul") {
+          return (
+            <ul class="space-y-2.5">
+              {block.items.map((item) => (
+                <li class="flex items-start gap-3 text-[0.84rem] leading-[1.7] text-muted sm:text-[0.86rem]">
+                  <span
+                    class="mt-[0.65em] size-1.5 shrink-0 rounded-full bg-accent"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="min-w-0">
+                    {parseInline(item).map((tok) =>
+                      tok.bold ? (
+                        <strong class="font-medium text-fg">{tok.text}</strong>
+                      ) : (
+                        tok.text
+                      )
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        if (block.type === "ol") {
+          return (
+            <ol class="grid gap-3">
+              {block.items.map((item, idx) => (
+                <li class="rounded-lg border border-line bg-surface-alt/45 p-3.5 transition-colors hover:border-accent/45 sm:p-4">
+                  <div class="flex items-start gap-3">
+                    <span
+                      class="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded border border-accent/30 bg-accent-soft px-1.5 text-[0.66rem] font-medium text-accent tabular-nums"
+                      aria-hidden="true"
+                    >
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div class="min-w-0 flex-1 space-y-1.5">
+                      <p class="text-[0.84rem] leading-[1.6] text-fg/95 sm:text-[0.86rem]">
+                        {parseInline(item.text).map((tok) =>
+                          tok.bold ? (
+                            <strong class="font-medium text-fg">{tok.text}</strong>
+                          ) : (
+                            tok.text
+                          )
+                        )}
+                      </p>
+                      {item.subItems.length > 0 && (
+                        <ul class="space-y-1">
+                          {item.subItems.map((sub) => (
+                            <li class="text-[0.8rem] leading-[1.68] text-muted">
+                              {parseInline(sub).map((tok) =>
+                                tok.bold ? (
+                                  <strong class="font-medium text-fg">{tok.text}</strong>
+                                ) : (
+                                  tok.text
+                                )
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        if (block.type === "quote") {
+          return (
+            <blockquote class="rounded-r-lg border-l-2 border-accent bg-accent-soft/45 px-4 py-3 text-[0.86rem] leading-[1.65] text-fg">
+              {parseInline(block.text).map((tok) =>
+                tok.bold ? (
+                  <strong class="font-medium">{tok.text}</strong>
+                ) : (
+                  tok.text
+                )
+              )}
+            </blockquote>
+          );
+        }
+        return <hr class="my-2 border-line" />;
+      })
+    }
+  </div>
+
+  <!-- Source view (.md) reusing your existing highlightMarkdown helper -->
+  <ol
+    data-view="source"
+    class="m-0 list-none overflow-x-auto px-3 py-5 text-[0.78rem] sm:px-5 md:px-6"
+  >
+    {
+      file.lines.map((line, i) => (
+        <li class="flex min-h-[1.7em] gap-4 rounded-sm px-1 leading-[1.7] text-muted hover:bg-accent-soft/40">
+          <span
+            class="w-6 shrink-0 text-right text-code-comment select-none tabular-nums"
+            aria-hidden="true"
+          >
+            {i + 1}
+          </span>
+          <span
+            class="min-w-0 break-words whitespace-pre-wrap"
+            set:html={highlightLine(line)}
+          />
+        </li>
+      ))
+    }
+  </ol>
+</article>

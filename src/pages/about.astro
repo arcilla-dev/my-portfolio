@@ -1,109 +1,849 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import AboutSidebar from "../components/About-components/AboutSidebar.astro";
-import MarkdownFile from "../components/About-components/MarkdownFile.astro";
-import Testimonials from "../components/About-components/Testimonials.astro";
-import { folders, defaultFileId } from "../data/about";
+import AboutPanel from "../components/About-components/AboutPanel.astro";
+import TestimonialsPanel from "../components/About-components/TestimonialsPanel.astro";
+import GridBackground from "../components/Hero-components/GridBackground.astro";
+import { folders, snapshot, defaultFileId } from "../data/about";
 
-const files = folders.flatMap((f) => f.files);
+const mdFiles = folders.flatMap((folder) =>
+  folder.files.map((file) => ({
+    file,
+    folderLabel: folder.label,
+    folderTitle: folder.title,
+  }))
+);
+
+
+
+const totalSections = mdFiles.length + 1; // +1 for Testimonials
+const quickJump = [
+  { id: "intro", label: "About me" },
+  { id: "work-experience", label: "Work experience" },
+  { id: "university", label: "University" },
+  { id: "testimonials", label: "Testimonials" },
+];
 ---
 
 <BaseLayout
-	title="About | Josh Nathaniel Arcilla"
-	description="About Josh Nathaniel Arcilla: bio, interests, education, and testimonials."
-	current="about"
-	brand={"<About_me/>"}
+  title="About | Josh Nathaniel Arcilla"
+  description="Background, experience, education, interests, and testimonials for Josh Nathaniel Arcilla."
+  current="about"
+  brand={"<About_Me/>"}
 >
-	<main id="main" class="flex min-h-0 flex-1 flex-col pt-(--bar-h) pb-(--bar-h) md:flex-row">
-		<AboutSidebar />
+  <main
+    id="main"
+    class="flex h-dvh min-h-0 w-full shrink-0 flex-col overflow-hidden pt-[calc(var(--bar-h)+env(safe-area-inset-top))] pb-[calc(var(--bar-h)+env(safe-area-inset-bottom))] md:flex-row"
+  >
+    <AboutSidebar activeId={defaultFileId} />
 
-		<section class="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-y-auto lg:flex-row lg:overflow-hidden">
-			<!-- Editor: tabs + the open Markdown file -->
-			<div class="flex min-w-0 flex-1 flex-col lg:min-h-0">
-				<div
-					id="editor-tabs"
-					role="tablist"
-					aria-label="Open files"
-					class="flex h-[2.6rem] shrink-0 items-stretch overflow-x-auto border-b border-line bg-surface text-[0.7rem] [scrollbar-width:none]"
-				>
-				</div>
+    <section class="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
+      <!-- Static GridBackground keeps prose calm and readable -->
+      <GridBackground class="opacity-55" parallax/>
 
-				<div class="min-h-[14rem] flex-1 bg-bg lg:overflow-y-auto [scrollbar-width:thin]">
-					{files.map((file) => <MarkdownFile file={file} />)}
+      <div
+        id="about-scroll"
+        data-default-file={defaultFileId}
+        data-view-mode="reader"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]"
+      >
+        <!-- Intro header + quick recruiter snapshot (scrolls away cleanly for reading room) -->
+        <header
+          id="about-intro"
+          class="about-intro border-b border-line px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-7"
+        >
+          <p class="mb-1 text-[0.68rem] text-code-comment sm:mb-1.5 sm:text-[0.7rem]">
+            // get to know me
+          </p>
 
-					<p id="editor-empty" hidden class="px-6 py-12 text-[0.78rem] text-muted">
-						// select a file from the sidebar to open it
-					</p>
-				</div>
-			</div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 class="text-[clamp(1.35rem,5vw,1.9rem)] font-normal tracking-tight text-fg">
+              About me
+            </h1>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.68rem] text-muted tabular-nums">
+              <span class="relative flex size-1.5" aria-hidden="true">
+                <span class="absolute inline-flex size-full rounded-full bg-accent opacity-60 motion-safe:animate-ping [animation-duration:2.6s]"></span>
+                <span class="relative inline-flex size-1.5 rounded-full bg-accent"></span>
+              </span>
+              {totalSections} sections
+            </span>
+          </div>
 
-			<Testimonials />
-		</section>
-	</main>
+          <p class="mt-1.5 max-w-[64ch] text-[0.78rem] leading-relaxed text-muted sm:mt-2 sm:text-[0.8rem]">
+            <span class="hidden md:inline">
+              Pick a file on the left—including Testimonials—to open it as a tab, or step through with Previous / Next below. Toggle <strong>.md</strong> anytime for the raw source view.
+            </span>
+            <span class="md:hidden">
+              Tap Sections below to open notes or Testimonials, or step through with Previous / Next.
+            </span>
+          </p>
+
+          <dl class="mt-4 grid grid-cols-2 overflow-hidden rounded-lg border border-line bg-surface/85 sm:mt-5 lg:grid-cols-4">
+            {
+              snapshot.map((item, idx) => (
+                <div
+                  class:list={[
+                    "min-w-0 px-3 py-2.5 sm:px-4 sm:py-3",
+                    idx >= 2 && "border-t border-line lg:border-t-0",
+                    idx % 2 === 1 && "border-l border-line",
+                    idx > 0 && "lg:border-l lg:border-line",
+                  ]}
+                >
+                  <dt class="text-[0.62rem] tracking-wider text-code-comment uppercase">
+                    {item.label}
+                  </dt>
+                  <dd class="mt-0.5 flex items-center gap-1.5 truncate text-[0.74rem] text-fg sm:text-[0.76rem]">
+                    {item.active && (
+                      <span class="inline-block size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
+                    )}
+                    <span class="truncate">{item.value}</span>
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+        </header>
+
+        <!-- Sticky IDE tab bar + Reader/.md toggle + Copy + scroll-progress hairline -->
+        <div
+          id="about-toolbar"
+          class="sticky top-0 z-20 flex items-stretch gap-1 border-b border-line bg-surface/92 text-[0.72rem] backdrop-blur transition-shadow duration-200 data-[scrolled]:shadow-card"
+        >
+          <!-- Mobile drawer trigger -->
+          <button
+            id="about-toggle"
+            type="button"
+            class="my-1.5 ml-3 inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface-alt px-2.5 py-1 text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent md:hidden"
+            aria-expanded="false"
+            aria-controls="about-drawer"
+          >
+            <svg viewBox="0 0 24 24" class="size-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h10M4 18h14" />
+            </svg>
+            <span class="text-[0.7rem]">Sections</span>
+          </button>
+
+          <!-- Open closable tabs -->
+          <div
+            id="editor-tabs"
+            role="tablist"
+            aria-label="Open files"
+            class="flex min-h-[2.75rem] min-w-0 flex-1 items-stretch overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+          ></div>
+
+          <!-- Right controls: Reader / .md toggle + Copy -->
+          <div class="flex shrink-0 items-center gap-1.5 border-l border-line px-2 sm:gap-2 sm:px-3">
+            <div
+              class="inline-flex items-center gap-0.5 rounded-md border border-line bg-surface-alt p-0.5 text-[0.66rem]"
+              role="group"
+              aria-label="Display mode"
+            >
+              <button
+                type="button"
+                data-mode-btn="reader"
+                aria-pressed="true"
+                class="cursor-pointer rounded px-2 py-1 text-muted outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                Reader
+              </button>
+              <button
+                type="button"
+                data-mode-btn="source"
+                aria-pressed="false"
+                class="cursor-pointer rounded px-2 py-1 text-muted outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                .md
+              </button>
+            </div>
+
+            <button
+              id="about-copy"
+              type="button"
+              class="inline-flex size-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-surface-alt text-[0.66rem] text-muted outline-none transition-colors hover:border-accent hover:text-accent disabled:cursor-default disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent sm:h-auto sm:w-auto sm:min-h-[30px] sm:px-2.5 sm:py-1"
+              aria-label="Copy active section as Markdown"
+            >
+              <svg data-icon-copy viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2" />
+                <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+              </svg>
+              <svg data-icon-check viewBox="0 0 24 24" class="hidden size-3.5 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12.5 9.5 17 19 7" />
+              </svg>
+              <span id="about-copy-label" class="hidden sm:inline" aria-live="polite">Copy</span>
+            </button>
+          </div>
+
+          <!-- Reading scroll-progress hairline -->
+          <span
+            id="about-progress"
+            aria-hidden="true"
+            class="pointer-events-none absolute right-0 -bottom-px left-0 h-[1.5px] origin-left bg-accent/70 will-change-transform"
+            style="transform: scaleX(0);"
+          ></span>
+        </div>
+
+        <!-- Centered spacious reading column -->
+        <div
+          id="about-content"
+          class="mx-auto flex w-full max-w-[58rem] flex-col gap-5 px-4 py-5 pb-10 sm:px-6 sm:py-6 md:px-8 md:py-7"
+        >
+          <div id="about-panels" class="min-w-0">
+            {
+              mdFiles.map((entry, idx) => (
+                <AboutPanel
+                  file={entry.file}
+                  folderLabel={entry.folderLabel}
+                  index={idx + 1}
+                  total={totalSections}
+                  isDefault={entry.file.id === defaultFileId}
+                />
+              ))
+            }
+	
+            <TestimonialsPanel
+              index={totalSections}
+              total={totalSections}
+              isDefault={defaultFileId === "testimonials"}
+            />
+          </div>
+
+          <!-- Helpful empty state if the visitor closes every tab -->
+          <div
+            id="editor-empty"
+            hidden
+            class="rounded-xl border border-dashed border-line bg-surface/85 px-5 py-10 text-center sm:px-8 sm:py-12"
+          >
+            <p class="text-[0.72rem] text-code-comment">// all tabs closed</p>
+            <p class="mt-2 text-[0.9rem] text-fg">
+              Pick a file from the sidebar—or reopen a popular section below.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {
+                quickJump.map((item) => (
+                  <button
+                    type="button"
+                    data-quick-open={item.id}
+                    class="inline-flex min-h-[38px] cursor-pointer items-center rounded-md border border-line bg-surface-alt px-3.5 py-1.5 text-[0.74rem] text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {item.label}
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+
+          <!-- Guided Previous / Next navigation -->
+          <nav
+            id="about-pager"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+            aria-label="Section navigation"
+          >
+            <button
+              id="about-prev"
+              type="button"
+              class="group flex min-h-[54px] cursor-pointer flex-col items-start justify-center rounded-lg border border-line bg-surface/90 px-4 py-2.5 text-left outline-none transition-colors hover:border-accent/60 hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface/90"
+            >
+              <span class="text-[0.64rem] text-code-comment">&larr; Previous</span>
+              <span id="about-prev-label" class="mt-0.5 truncate text-[0.78rem] font-medium text-fg group-hover:text-accent group-disabled:text-muted">
+                First section
+              </span>
+            </button>
+
+            <button
+              id="about-next"
+              type="button"
+              class="group flex min-h-[54px] cursor-pointer flex-col items-end justify-center rounded-lg border border-line bg-surface/90 px-4 py-2.5 text-right outline-none transition-colors hover:border-accent/60 hover:bg-accent-soft/30 focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-default disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface/90"
+            >
+              <span class="text-[0.64rem] text-code-comment">Next &rarr;</span>
+              <span id="about-next-label" class="mt-0.5 truncate text-[0.78rem] font-medium text-fg group-hover:text-accent group-disabled:text-muted">
+                Last section
+              </span>
+            </button>
+          </nav>
+
+          <!-- Next-step CTA tying About -> Projects -> Contact -->
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-surface/75 px-4 py-4 sm:px-5">
+            <div class="min-w-0">
+              <p class="text-[0.66rem] text-code-comment">// want to see it in action?</p>
+              <p class="mt-0.5 text-[0.8rem] text-fg">
+                Browse my builds or reach out about a project or role.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                href="/projects"
+                class="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-accent bg-accent px-3.5 py-2 text-[0.74rem] font-medium text-bg outline-none transition-[filter,transform] hover:brightness-110 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                <span>View projects</span>
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+              <a
+                href="/contact"
+                class="inline-flex min-h-[38px] items-center rounded-md border border-line bg-surface-alt px-3.5 py-2 text-[0.74rem] font-medium text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Contact me
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 </BaseLayout>
 
-<script define:vars={{ defaultFileId }}>
-	const tabsEl = document.getElementById("editor-tabs");
-	const panels = document.querySelectorAll("[data-panel]");
-	const fileBtns = document.querySelectorAll("[data-file]");
-	const empty = document.getElementById("editor-empty");
+<style>
+  #editor-tabs::-webkit-scrollbar {
+    display: none;
+  }
 
-	let open = [];
-	let active = null;
+  /* Instant CSS switch between Reader and .md source views */
+  #about-scroll[data-view-mode="reader"] :global([data-view="source"]) {
+    display: none;
+  }
 
-	const nameOf = (id) => document.querySelector(`[data-file="${id}"]`)?.dataset.name ?? id;
+  #about-scroll[data-view-mode="source"] :global([data-view="reader"]) {
+    display: none;
+  }
 
-	function render() {
-		tabsEl.innerHTML = "";
+  @media (prefers-reduced-motion: no-preference) {
+    .about-intro {
+      animation: about-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
 
-		open.forEach((id) => {
-			const isActive = id === active;
+    :global(.about-panel.is-entering) {
+      animation: about-rise 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+  }
 
-			const tab = document.createElement("div");
-			tab.setAttribute("role", "presentation");
-			tab.className =
-				"flex items-center border-r border-line transition-colors " +
-				(isActive ? "border-b-2 border-b-accent bg-bg text-accent" : "text-muted hover:text-fg");
+  @keyframes about-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
 
-			const select = document.createElement("button");
-			select.type = "button";
-			select.setAttribute("role", "tab");
-			select.setAttribute("aria-selected", String(isActive));
-			select.className = "cursor-pointer whitespace-nowrap py-0 pr-2 pl-4 outline-none focus-visible:underline h-full";
-			select.textContent = nameOf(id);
-			select.addEventListener("click", () => show(id));
+<script>
+  let aboutAbort: AbortController | undefined;
 
-			const close = document.createElement("button");
-			close.type = "button";
-			close.className = "mr-2 grid size-6 cursor-pointer place-items-center rounded text-muted hover:bg-accent-soft hover:text-accent";
-			close.setAttribute("aria-label", `Close ${nameOf(id)}`);
-			close.innerHTML =
-				'<svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-			close.addEventListener("click", () => closeTab(id));
+  function initAboutPage() {
+    aboutAbort?.abort();
+    const ac = new AbortController();
+    aboutAbort = ac;
+    const { signal } = ac;
 
-			tab.append(select, close);
-			tabsEl.append(tab);
-		});
+    const scrollEl = document.getElementById("about-scroll");
+    const tabsEl = document.getElementById("editor-tabs");
+    const panelsWrap = document.getElementById("about-panels");
+    if (!scrollEl || !tabsEl || !panelsWrap) return;
 
-		panels.forEach((p) => (p.hidden = p.dataset.panel !== active));
-		fileBtns.forEach((b) => b.setAttribute("aria-current", String(b.dataset.file === active)));
-		empty.hidden = active !== null;
-	}
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
 
-	function show(id) {
-		if (!open.includes(id)) open.push(id);
-		active = id;
-		render();
-	}
+    const defaultId = scrollEl.dataset.defaultFile ?? "intro";
+    const introEl = document.getElementById("about-intro");
+    const toolbar = document.getElementById("about-toolbar");
+    const progressBar = document.getElementById("about-progress");
+    const contentWrap = document.getElementById("about-content");
+    const emptyEl = document.getElementById("editor-empty");
 
-	function closeTab(id) {
-		const index = open.indexOf(id);
-		open = open.filter((x) => x !== id);
-		if (active === id) active = open[Math.min(index, open.length - 1)] ?? null;
-		render();
-	}
+    const fileBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-file]"));
+    const quickBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-quick-open]"));
+    const panels = Array.from(panelsWrap.querySelectorAll<HTMLElement>("[data-panel]"));
+    const order = panels.map((p) => p.dataset.panel!).filter(Boolean);
 
-	fileBtns.forEach((b) => b.addEventListener("click", () => show(b.dataset.file)));
+    const prevBtn = document.getElementById("about-prev") as HTMLButtonElement | null;
+    const nextBtn = document.getElementById("about-next") as HTMLButtonElement | null;
+    const prevLabel = document.getElementById("about-prev-label");
+    const nextLabel = document.getElementById("about-next-label");
 
-	show(defaultFileId);
+    const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-mode-btn]"));
+    const copyBtn = document.getElementById("about-copy") as HTMLButtonElement | null;
+    const copyLabel = document.getElementById("about-copy-label");
+    const emailCopyBtn = document.querySelector<HTMLButtonElement>("[data-copy-email]");
+    const emailStatus = document.getElementById("email-copy-status");
+
+    // Mobile drawer elements + Header menu toggle for mutual exclusion
+    const drawer = document.getElementById("about-drawer");
+    const backdrop = document.getElementById("about-backdrop");
+    const toggleBtn = document.getElementById("about-toggle");
+    const closeBtn = document.getElementById("about-close");
+    const navToggle = document.getElementById("menu-toggle");
+
+    let openTabs: string[] = [];
+    let activeId: string | null = null;
+    let copyTimer: number | undefined;
+    let emailTimer: number | undefined;
+
+    const metaOf = (id: string) => {
+      const btn = fileBtns.find((b) => b.dataset.file === id);
+      const panel = panels.find((p) => p.dataset.panel === id);
+      return {
+        name: btn?.dataset.name ?? panel?.dataset.name ?? id,
+        label: btn?.dataset.label ?? panel?.dataset.label ?? id,
+      };
+    };
+
+		const syncSidebarToActive = () => {
+			const drawer = document.getElementById("about-drawer");
+			if (!drawer) return;
+
+			const activeBtn = drawer.querySelector<HTMLButtonElement>(
+				'button[data-file][aria-current="true"]'
+			);
+			if (!activeBtn) return;
+
+			const keepOpen = new Set<HTMLDetailsElement>();
+			let parent: HTMLDetailsElement | null = activeBtn.closest("details");
+			while (parent && drawer.contains(parent)) {
+				keepOpen.add(parent);
+				parent = parent.parentElement?.closest("details") ?? null;
+			}
+
+			drawer.querySelectorAll<HTMLDetailsElement>("details").forEach((d) => {
+				d.open = keepOpen.has(d);
+			});
+		};
+
+    // 1. Scroll-progress hairline + sticky bar shadow
+    let scrollRaf = 0;
+    const updateScrollUI = () => {
+      scrollRaf = 0;
+      const top = scrollEl.scrollTop;
+      const max = scrollEl.scrollHeight - scrollEl.clientHeight;
+      toolbar?.toggleAttribute("data-scrolled", top > 36);
+      if (progressBar) {
+        const ratio = max > 4 ? Math.min(1, Math.max(0, top / max)) : 0;
+        progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+    };
+
+    const onPaneScroll = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollUI);
+    };
+
+    scrollEl.addEventListener("scroll", onPaneScroll, { passive: true, signal });
+    const ro = new ResizeObserver(onPaneScroll);
+    ro.observe(scrollEl);
+    if (contentWrap) ro.observe(contentWrap);
+
+    // 2. Mobile drawer controls + mutual exclusion with Header.astro
+    const setDrawerOpen = (open: boolean) => {
+      if (!drawer || !toggleBtn) return;
+      if (open && navToggle?.getAttribute("aria-expanded") === "true") {
+        navToggle.click();
+      }
+      drawer.dataset.open = String(open);
+      backdrop?.setAttribute("data-open", String(open));
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      document.body.toggleAttribute("data-about-drawer-open", open);
+    };
+
+    navToggle?.addEventListener(
+      "click",
+      () => {
+        if (drawer?.dataset.open === "true") setDrawerOpen(false);
+      },
+      { signal }
+    );
+
+    toggleBtn?.addEventListener(
+      "click",
+      () => setDrawerOpen(toggleBtn.getAttribute("aria-expanded") !== "true"),
+      { signal }
+    );
+    closeBtn?.addEventListener("click", () => setDrawerOpen(false), { signal });
+    backdrop?.addEventListener("click", () => setDrawerOpen(false), { signal });
+
+    // Swipe-right gesture to dismiss mobile drawer
+    let drawerStartX: number | null = null;
+    let drawerStartY: number | null = null;
+    drawer?.addEventListener(
+      "touchstart",
+      (e) => {
+        if (drawer.dataset.open !== "true") return;
+        drawerStartX = e.touches[0]?.clientX ?? null;
+        drawerStartY = e.touches[0]?.clientY ?? null;
+      },
+      { passive: true, signal }
+    );
+    drawer?.addEventListener(
+      "touchend",
+      (e) => {
+        if (drawerStartX === null || drawerStartY === null) return;
+        const dx = (e.changedTouches[0]?.clientX ?? drawerStartX) - drawerStartX;
+        const dy = (e.changedTouches[0]?.clientY ?? drawerStartY) - drawerStartY;
+        drawerStartX = null;
+        drawerStartY = null;
+        if (dx > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          setDrawerOpen(false);
+        }
+      },
+      { passive: true, signal }
+    );
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && toggleBtn?.getAttribute("aria-expanded") === "true") {
+          setDrawerOpen(false);
+          toggleBtn.focus();
+        }
+      },
+      { signal }
+    );
+
+    window.matchMedia("(min-width: 768px)").addEventListener(
+      "change",
+      (e) => {
+        if (e.matches) setDrawerOpen(false);
+      },
+      { signal }
+    );
+
+    // 3. Render closable IDE tabs (safe DOM nodes, WAI-ARIA arrow navigation)
+    const render = (opts: { animate?: boolean; focusTabId?: string } = {}) => {
+      const { animate = false, focusTabId } = opts;
+      tabsEl.replaceChildren();
+
+      openTabs.forEach((id, tabIndex) => {
+        const isActive = id === activeId;
+        const { name, label } = metaOf(id);
+
+        const tabWrap = document.createElement("div");
+        tabWrap.setAttribute("role", "presentation");
+        tabWrap.className = isActive
+          ? "flex shrink-0 items-center border-r border-b-2 border-r-line border-b-accent bg-bg text-accent transition-colors"
+          : "flex shrink-0 items-center border-r border-b-2 border-r-line border-b-transparent text-muted transition-colors hover:text-fg";
+
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.setAttribute("role", "tab");
+        selectBtn.setAttribute("aria-selected", String(isActive));
+        selectBtn.setAttribute("aria-controls", `panel-${id}`);
+        selectBtn.dataset.tabId = id;
+        selectBtn.tabIndex = isActive ? 0 : -1;
+        selectBtn.className =
+          "h-full cursor-pointer whitespace-nowrap py-0 pr-1.5 pl-3.5 text-[0.71rem] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
+        selectBtn.textContent = name;
+        selectBtn.title = label;
+
+        selectBtn.addEventListener(
+          "click",
+          () => showFile(id, { animate: true, scroll: true, hash: true }),
+          { signal }
+        );
+
+        selectBtn.addEventListener(
+          "keydown",
+          (e) => {
+            let nextIdx: number | null = null;
+            if (e.key === "ArrowRight") nextIdx = (tabIndex + 1) % openTabs.length;
+            if (e.key === "ArrowLeft") nextIdx = (tabIndex - 1 + openTabs.length) % openTabs.length;
+            if (e.key === "Home") nextIdx = 0;
+            if (e.key === "End") nextIdx = openTabs.length - 1;
+            if (nextIdx === null) return;
+            e.preventDefault();
+            showFile(openTabs[nextIdx], {
+              animate: true,
+              scroll: false,
+              hash: true,
+              focusTabId: openTabs[nextIdx],
+            });
+          },
+          { signal }
+        );
+
+        const closeTabBtn = document.createElement("button");
+        closeTabBtn.type = "button";
+        closeTabBtn.className =
+          "mr-1.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded text-muted outline-none transition-colors hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent sm:size-6";
+        closeTabBtn.setAttribute("aria-label", `Close ${label}`);
+
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", "size-3");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2.5");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M6 6l12 12M18 6L6 18");
+        svg.appendChild(path);
+        closeTabBtn.appendChild(svg);
+
+        closeTabBtn.addEventListener("click", () => closeTab(id), { signal });
+
+        tabWrap.append(selectBtn, closeTabBtn);
+        tabsEl.appendChild(tabWrap);
+
+        if (isActive) {
+          requestAnimationFrame(() => {
+            selectBtn.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "nearest", inline: "nearest" });
+          });
+        }
+        if (focusTabId === id) {
+          requestAnimationFrame(() => selectBtn.focus());
+        }
+      });
+
+      panels.forEach((panel) => {
+        const show = panel.dataset.panel === activeId;
+        panel.hidden = !show;
+        panel.classList.remove("is-entering");
+        if (show && animate && !prefersReduced) {
+          void panel.offsetWidth;
+          panel.classList.add("is-entering");
+        }
+      });
+
+      fileBtns.forEach((btn) => {
+        const active = btn.dataset.file === activeId;
+        btn.setAttribute("aria-current", String(active));
+        if (active) {
+          let details = btn.closest("details");
+          while (details) {
+            details.open = true;
+            details = details.parentElement?.closest("details") ?? null;
+          }
+        }
+      });
+
+      if (emptyEl) emptyEl.hidden = activeId !== null;
+      if (copyBtn) copyBtn.disabled = activeId === null;
+
+      // Update Prev / Next pager
+      const idx = activeId ? order.indexOf(activeId) : -1;
+      if (prevBtn && prevLabel) {
+        const hasPrev = idx > 0;
+        prevBtn.disabled = !hasPrev;
+        prevLabel.textContent = hasPrev ? metaOf(order[idx - 1]).label : "First section";
+      }
+      if (nextBtn && nextLabel) {
+        const hasNext = idx === -1 ? order.length > 0 : idx < order.length - 1;
+        nextBtn.disabled = !hasNext;
+        nextLabel.textContent =
+          idx === -1
+            ? metaOf(order[0]).label
+            : hasNext
+              ? metaOf(order[idx + 1]).label
+              : "Last section";
+      }
+
+      requestAnimationFrame(updateScrollUI);
+    };
+
+    const showFile = (
+      id: string,
+      opts: { animate?: boolean; scroll?: boolean; hash?: boolean; focusTabId?: string } = {}
+    ) => {
+      if (!order.includes(id)) return;
+      const { animate = true, scroll = true, hash = true, focusTabId } = opts;
+
+      if (!openTabs.includes(id)) openTabs.push(id);
+      activeId = id;
+
+      if (hash && window.location.hash !== `#${id}`) {
+        history.replaceState(null, "", `#${id}`);
+      }
+
+      render({ animate, focusTabId });
+
+      if (scroll) {
+        const introBottom = introEl?.offsetHeight ?? 0;
+        if (scrollEl.scrollTop > introBottom) {
+          scrollEl.scrollTo({
+            top: introBottom,
+            behavior: prefersReduced ? "auto" : "smooth",
+          });
+        }
+      }
+    };
+
+    const closeTab = (id: string) => {
+      const idx = openTabs.indexOf(id);
+      if (idx === -1) return;
+      openTabs = openTabs.filter((x) => x !== id);
+      if (activeId === id) {
+        activeId = openTabs[Math.min(idx, openTabs.length - 1)] ?? null;
+        if (activeId) history.replaceState(null, "", `#${activeId}`);
+        else history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+      render({ animate: true });
+    };
+
+    fileBtns.forEach((btn) => {
+      btn.addEventListener(
+        "click",
+        () => {
+          const id = btn.dataset.file;
+          if (!id) return;
+          showFile(id, { animate: true, scroll: true, hash: true });
+          setDrawerOpen(false);
+        },
+        { signal }
+      );
+    });
+
+    quickBtns.forEach((btn) => {
+      btn.addEventListener(
+        "click",
+        () => {
+          const id = btn.dataset.quickOpen;
+          if (id) showFile(id, { animate: true, scroll: true, hash: true });
+        },
+        { signal }
+      );
+    });
+
+    prevBtn?.addEventListener(
+      "click",
+      () => {
+        const idx = activeId ? order.indexOf(activeId) : -1;
+        if (idx > 0) showFile(order[idx - 1], { animate: true, scroll: true, hash: true });
+      },
+      { signal }
+    );
+
+    nextBtn?.addEventListener(
+      "click",
+      () => {
+        const idx = activeId ? order.indexOf(activeId) : -1;
+        if (idx === -1 && order.length > 0) {
+          showFile(order[0], { animate: true, scroll: true, hash: true });
+        } else if (idx < order.length - 1) {
+          showFile(order[idx + 1], { animate: true, scroll: true, hash: true });
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      "hashchange",
+      () => {
+        const hashed = window.location.hash.slice(1);
+        if (order.includes(hashed) && hashed !== activeId) {
+          showFile(hashed, { animate: true, scroll: true, hash: false });
+        }
+      },
+      { signal }
+    );
+
+    // 4. Reader / .md source toggle
+    modeBtns.forEach((btn) => {
+      btn.addEventListener(
+        "click",
+        () => {
+          const mode = btn.dataset.modeBtn === "source" ? "source" : "reader";
+          scrollEl.dataset.viewMode = mode;
+          modeBtns.forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.modeBtn === mode));
+          });
+          requestAnimationFrame(updateScrollUI);
+        },
+        { signal }
+      );
+    });
+
+    // 5. Copy active section & sidebar email feedback
+    const toggleCopyIcons = (btn: Element | null, copied: boolean) => {
+      btn?.querySelector("[data-icon-copy]")?.classList.toggle("hidden", copied);
+      btn?.querySelector("[data-icon-check]")?.classList.toggle("hidden", !copied);
+    };
+
+    copyBtn?.addEventListener(
+      "click",
+      async () => {
+        const panel = activeId ? panels.find((p) => p.dataset.panel === activeId) : undefined;
+        const text = panel?.dataset.copy;
+        if (!text) return;
+        window.clearTimeout(copyTimer);
+        try {
+          await navigator.clipboard.writeText(text);
+          toggleCopyIcons(copyBtn, true);
+          if (copyLabel) copyLabel.textContent = "Copied!";
+        } catch {
+          if (copyLabel) copyLabel.textContent = "Failed";
+        }
+        copyTimer = window.setTimeout(() => {
+          toggleCopyIcons(copyBtn, false);
+          if (copyLabel) copyLabel.textContent = "Copy";
+        }, 1600);
+      },
+      { signal }
+    );
+
+    emailCopyBtn?.addEventListener(
+      "click",
+      async () => {
+        const value = emailCopyBtn.dataset.copyEmail;
+        if (!value) return;
+        window.clearTimeout(emailTimer);
+        try {
+          await navigator.clipboard.writeText(value);
+          toggleCopyIcons(emailCopyBtn, true);
+          if (emailStatus) emailStatus.textContent = "Email address copied.";
+        } catch {
+          if (emailStatus) emailStatus.textContent = "Could not copy email.";
+        }
+        emailTimer = window.setTimeout(() => {
+          toggleCopyIcons(emailCopyBtn, false);
+          if (emailStatus) emailStatus.textContent = "";
+        }, 1600);
+      },
+      { signal }
+    );
+
+    // 6. Subtle desktop spotlight on testimonial cards
+    if (finePointer && !prefersReduced) {
+      document.querySelectorAll<HTMLElement>("[data-spotlight-card]").forEach((card) => {
+        let raf = 0;
+        card.addEventListener(
+          "pointermove",
+          (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+              card.style.setProperty("--mx", `${x}px`);
+              card.style.setProperty("--my", `${y}px`);
+            });
+          },
+          { signal }
+        );
+      });
+    }
+
+    // Open hashed section directly, or fall back to defaultFileId
+    const initialHash = window.location.hash.slice(1);
+    const startId = order.includes(initialHash) ? initialHash : defaultId;
+    showFile(startId, { animate: false, scroll: false, hash: false });
+    updateScrollUI();
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        ro.disconnect();
+        cancelAnimationFrame(scrollRaf);
+        window.clearTimeout(copyTimer);
+        window.clearTimeout(emailTimer);
+        document.body.removeAttribute("data-about-drawer-open");
+        ac.abort();
+      },
+      { once: true, signal }
+    );
+		syncSidebarToActive();
+  }
+
+  initAboutPage();
+  document.addEventListener("astro:page-load", initAboutPage);
 </script>

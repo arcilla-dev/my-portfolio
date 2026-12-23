@@ -5,31 +5,89 @@ import type { Project } from "../../data/projects";
 
 interface Props {
   project: Project;
-  /** 1-based position, used for the "Project N" label. */
+  /** 1-based position, used for the "Project 01" label. */
   number: number;
 }
 
 const { project, number } = Astro.props;
-const { slug, description, tech, href, image, hue = 170 } = project;
+const { title, description, tech, images, repoHref, liveHref, hue = 170 } = project;
+
+const slug = title
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-")
+  .replace(/^-|-$/g, "");
 
 const badge = tech[0];
 const cover = `linear-gradient(135deg, hsl(${hue} 55% 15%), hsl(${(hue + 50) % 360} 65% 32%))`;
+
+const visibleTech = tech.slice(0, 4);
+const hiddenTech = tech.slice(4);
+const allLabels = tech.map((t) => techs[t].label).join(", ");
+
+const slides = (images ?? []).map((entry, idx) =>
+  typeof entry === "string"
+    ? { src: entry, alt: `${title} screenshot ${idx + 1}` }
+    : {
+        src: entry.src,
+        alt: entry.alt ?? `${title} screenshot ${idx + 1}`,
+        caption: entry.caption,
+      }
+);
+
+const firstImage = images?.[0];
+const coverSrc = typeof firstImage === "string" ? firstImage : firstImage?.src;
+const coverAlt =
+  (typeof firstImage === "object" && firstImage?.alt) || `${title} preview`;
+
+const fallbackHref = liveHref ?? repoHref;
+
+const modalPayload = JSON.stringify({
+  number: String(number).padStart(2, "0"),
+  slug,
+  title,
+  description,
+  hue,
+  slides,
+  repoHref,
+  liveHref,
+});
 ---
 
-<div class="flex h-full flex-col gap-2.5">
+<div class="flex h-full flex-col gap-2">
   <p class="text-[0.7rem] text-muted">
-    <span class="font-medium text-accent">Project {number}</span> // {slug}
+    <span class="font-medium text-accent">Project {String(number).padStart(2, "0")}</span>
+    <span class="text-code-comment"> // {slug}</span>
   </p>
 
+  <!-- isolate keeps inner layers under the sticky toolbar; relative anchors the full-card stretched link -->
   <article
-    class="flex flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/60"
+    data-project-card
+    class="group/card isolate relative flex flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-card transition-[transform,border-color,box-shadow] duration-250 ease-out will-change-transform hover:-translate-y-1 hover:border-accent/60 active:border-accent/60 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40"
   >
-    <div class="relative h-[8.5rem] overflow-hidden" style={image ? undefined : `background:${cover}`}>
+    <!-- Cursor / tap spotlight (theme-safe via currentColor) -->
+    <div
+      class="card-spotlight pointer-events-none absolute inset-0 z-10 text-accent opacity-0 transition-opacity duration-300"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Preview frame: 16:9 ratio on mobile so screenshots don't over-crop -->
+    <div
+      class="relative aspect-[16/9] max-h-[12rem] w-full shrink-0 overflow-hidden border-b border-line sm:aspect-auto sm:h-[9.25rem]"
+      style={coverSrc ? undefined : `background:${cover}`}
+    >
       {
-        image ? (
-          <img src={image} alt={`${slug} preview`} loading="lazy" class="size-full object-cover" />
+        coverSrc ? (
+          <img
+            src={coverSrc}
+            alt={coverAlt}
+            loading="lazy"
+            class="size-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-[1.04] group-active/card:scale-[1.03]"
+          />
         ) : (
-          <span class="absolute inset-0 grid place-items-center text-[2.2rem] text-white/15 select-none" aria-hidden="true">
+          <span
+            class="absolute inset-0 grid place-items-center text-[2.2rem] text-white/20 transition-transform duration-500 ease-out select-none group-hover/card:scale-110 group-hover/card:rotate-2 group-active/card:scale-105"
+            aria-hidden="true"
+          >
             &lt;/&gt;
           </span>
         )
@@ -38,8 +96,9 @@ const cover = `linear-gradient(135deg, hsl(${hue} 55% 15%), hsl(${(hue + 50) % 3
       {
         badge && (
           <span
-            class="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded bg-black/55 text-accent backdrop-blur-sm"
-            title={tech.map((t) => techs[t].label).join(", ")}
+            class="pointer-events-none absolute top-2.5 right-2.5 z-20 grid size-7 place-items-center rounded-md border border-line/80 bg-surface/90 text-accent backdrop-blur-sm transition-transform duration-300 ease-out group-hover/card:scale-105"
+            title={allLabels}
+            aria-hidden="true"
           >
             <TechIcon id={badge} class="size-3.5" />
           </span>
@@ -47,15 +106,125 @@ const cover = `linear-gradient(135deg, hsl(${hue} 55% 15%), hsl(${(hue + 50) % 3
       }
     </div>
 
-    <div class="flex flex-1 flex-col gap-4 p-5">
-      <p class="text-[0.8rem] leading-[1.7]">{description}</p>
+    <!-- Static position (flex item z-20 still layers above spotlight) so a::after stretches across the WHOLE card -->
+    <div class="z-20 flex flex-1 flex-col gap-3 p-4 sm:gap-3.5 sm:p-5">
+      <div class="space-y-1.5">
+        <h2 class="text-[0.92rem] font-medium leading-snug text-fg transition-colors group-hover/card:text-accent group-active/card:text-accent sm:text-[0.9rem]">
+          {title}
+        </h2>
+        <p class="text-[0.78rem] leading-[1.68] text-muted">{description}</p>
+      </div>
 
+      {
+        tech.length > 0 && (
+          <ul class="flex flex-wrap gap-1.5" aria-label="Technologies used">
+            {visibleTech.map((t) => (
+              <li
+                data-tech-chip={t}
+                class="tech-chip inline-flex items-center gap-1 rounded border border-line bg-surface-alt/70 px-2 py-0.5 text-[0.66rem] text-muted transition-[color,background-color,border-color,transform] duration-150 data-[matched=true]:scale-[1.03] data-[matched=true]:border-accent/55 data-[matched=true]:bg-accent-soft data-[matched=true]:text-accent"
+              >
+                <TechIcon id={t} class="size-3 shrink-0" />
+                <span>{techs[t].label}</span>
+              </li>
+            ))}
+            {hiddenTech.length > 0 && (
+              <li
+                data-tech-overflow={hiddenTech.join(" ")}
+                title={hiddenTech.map((t) => techs[t].label).join(", ")}
+                class="tech-chip inline-flex items-center rounded border border-line bg-surface-alt/70 px-2 py-0.5 text-[0.66rem] text-muted transition-[color,background-color,border-color,transform] duration-150 data-[matched=true]:scale-[1.03] data-[matched=true]:border-accent/55 data-[matched=true]:bg-accent-soft data-[matched=true]:text-accent"
+              >
+                +{hiddenTech.length}
+              </li>
+            )}
+          </ul>
+        )
+      }
+
+      <!-- Full-width tappable CTA on phones; compact pill on sm+; inner span clips sheen safely -->
       <a
-        href={href}
-        class="mt-auto w-fit rounded bg-surface-alt px-3 py-1.5 text-[0.7rem] text-fg outline-none transition-colors hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+        href={fallbackHref ?? "#"}
+        data-open-project
+        data-project-payload={modalPayload}
+        aria-haspopup="dialog"
+        class="mt-auto block w-full rounded-md border border-line bg-surface-alt text-[0.75rem] font-medium text-fg outline-none transition-colors duration-200 after:absolute after:inset-0 after:z-30 group-hover/card:border-accent group-hover/card:bg-accent group-hover/card:text-bg group-active/card:border-accent group-active/card:bg-accent group-active/card:text-bg focus-visible:border-accent focus-visible:bg-accent focus-visible:text-bg sm:w-fit sm:text-[0.72rem]"
       >
-        view-project
+        <span class="relative flex min-h-[42px] w-full items-center justify-center gap-1.5 overflow-hidden rounded-[5px] px-3.5 py-2 sm:inline-flex sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5">
+          <span class="cta-sheen pointer-events-none absolute inset-0" aria-hidden="true"></span>
+          <span class="relative z-10">View project</span>
+          <svg
+            viewBox="0 0 24 24"
+            class="relative z-10 size-3.5 transition-transform duration-200 group-hover/card:translate-x-0.5 group-active/card:translate-x-0.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </span>
       </a>
     </div>
+
+    <!-- Full tech list cloned into ProjectModal.astro -->
+    <template data-modal-tech>
+      {tech.map((t) => (
+        <li class="inline-flex items-center gap-1.5 rounded border border-line bg-surface-alt px-2.5 py-1 text-[0.7rem] text-fg/85">
+          <TechIcon id={t} class="size-3.5 shrink-0 text-accent" />
+          <span>{techs[t].label}</span>
+        </li>
+      ))}
+    </template>
   </article>
 </div>
+
+<style>
+  .card-spotlight {
+    background: radial-gradient(
+      230px circle at var(--mx, 50%) var(--my, 50%),
+      currentColor,
+      transparent 70%
+    );
+  }
+
+  /* Gate hover effects strictly to fine pointers so mobile taps never get stuck hovered */
+  @media (hover: hover) and (pointer: fine) {
+    [data-project-card]:hover .card-spotlight {
+      opacity: 0.08;
+    }
+
+    :global([data-theme="light"]) [data-project-card]:hover .card-spotlight {
+      opacity: 0.05;
+    }
+  }
+
+  /* Mobile tactile flash on tap only */
+  [data-project-card].is-touching .card-spotlight {
+    opacity: 0.12;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .cta-sheen {
+      transform: translateX(-125%) skewX(-18deg);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.25),
+        transparent
+      );
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-project-card]:hover .cta-sheen {
+      transform: translateX(125%) skewX(-18deg);
+    }
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .cta-sheen {
+      display: none;
+    }
+  }
+</style>

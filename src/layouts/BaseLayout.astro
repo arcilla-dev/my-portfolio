@@ -6,7 +6,7 @@ import Footer from "../components/Footer.astro";
 interface Props {
   title: string;
   description?: string;
-  current?: "home" | "projects" | "about";
+  current?: "home" | "projects" | "about" | "contact";
   brand?: string;
 }
 
@@ -31,7 +31,6 @@ const {
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />
 		<meta name="theme-color" content="#1e1e1e" />
-
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
@@ -39,16 +38,18 @@ const {
 			rel="stylesheet"
 		/>
 
-		<!-- Apply the saved theme (or the system preference) before first paint -->
+		<!-- Keep ONLY this viewport meta tag inside <head> (remove the earlier one) -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+		<!-- Apply the saved theme (defaulting to dark) before first paint -->
 		<script is:inline>
 			try {
 				const saved = localStorage.getItem("theme");
-				const system = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-				document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : system;
+				document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : "dark";
 			} catch (e) {}
 		</script>
 	</head>
-	<body>
+	<body class="min-h-dvh overflow-x-clip bg-bg text-fg">
 		<a
 			href="#main"
 			class="sr-only rounded bg-accent px-3 py-2 text-xs text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"

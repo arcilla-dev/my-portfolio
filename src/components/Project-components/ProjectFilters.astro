@@ -2,42 +2,245 @@
 import TechIcon from "./TechIcon.astro";
 import { techs, groups, type TechId } from "../../data/techs";
 
+interface Props {
+  counts?: Record<string, number>;
+  totalCount?: number;
+}
+
+const { counts = {}, totalCount = 0 } = Astro.props;
+const hasCounts = Object.keys(counts).length > 0;
 const entries = Object.entries(techs) as [TechId, (typeof techs)[TechId]][];
 ---
 
+<!-- Mobile backdrop (matches Header.astro drawer positioning between fixed bars) -->
+<div
+  id="filter-backdrop"
+  data-open="false"
+  aria-hidden="true"
+  class="filter-backdrop fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-30 bg-bg/60 backdrop-blur-[2px] md:hidden"
+></div>
+
 <aside
-  class="shrink-0 border-b border-line bg-surface text-[0.75rem] md:w-[13rem] md:overflow-y-auto md:border-r md:border-b-0 [scrollbar-width:thin]"
+  id="filter-drawer"
+  data-open="false"
+  class="filter-drawer flex min-h-0 shrink-0 flex-col border-line bg-surface text-[0.75rem] max-md:fixed max-md:top-[calc(var(--bar-h)+env(safe-area-inset-top))] max-md:right-0 max-md:bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] max-md:z-40 max-md:w-[min(20rem,86vw)] max-md:touch-pan-y max-md:border-l max-md:bg-surface/95 max-md:shadow-card max-md:backdrop-blur md:h-full md:w-[15rem] md:border-r"
   aria-label="Filter projects by technology"
 >
-  {
-    groups.map((group) => (
-      <details open={group.open} class="group border-b border-line">
-        <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted outline-none transition-colors select-none hover:text-fg focus-visible:text-accent [&::-webkit-details-marker]:hidden">
-          <svg viewBox="0 0 24 24" class="size-3 -rotate-90 transition-transform group-open:rotate-0" fill="currentColor" aria-hidden="true">
-            <path d="M5 8h14l-7 9z" />
-          </svg>
-          {group.label}
-        </summary>
+  <!-- Plain-English panel header -->
+  <div class="shrink-0 border-b border-line bg-surface-alt/40 px-4 py-3.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="font-medium text-fg">Filter projects</span>
+        <span
+          id="filter-panel-count"
+          hidden
+          class="rounded bg-accent-soft px-1.5 py-0.5 text-[0.65rem] text-accent tabular-nums"
+        ></span>
+      </div>
 
-        <ul class="pb-2">
-          {entries
-            .filter(([, t]) => t.group === group.id)
-            .map(([id, t]) => (
-              <li>
-                <label class="flex cursor-pointer items-center gap-2.5 px-4 py-2 text-muted transition-colors hover:bg-accent-soft/60">
-                  <input type="checkbox" class="peer sr-only" value={id} data-filter data-label={t.label} />
-                  <span class="grid size-4 shrink-0 place-items-center rounded-sm border border-line bg-surface-alt text-bg transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-checked:[&_svg]:opacity-100">
-                    <svg viewBox="0 0 24 24" class="size-3 opacity-0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M5 12l4.5 4.5L19 7" />
-                    </svg>
-                  </span>
-                  <TechIcon id={id} class="size-4 shrink-0" />
-                  <span class="peer-checked:text-accent">{t.label}</span>
-                </label>
-              </li>
-            ))}
-        </ul>
-      </details>
-    ))
-  }
+      <div class="flex shrink-0 items-center gap-2">
+        <button
+          id="filter-panel-clear"
+          type="button"
+          hidden
+          class="cursor-pointer rounded px-2 py-1 text-[0.7rem] text-muted outline-none transition-colors hover:text-accent active:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Reset
+        </button>
+        <button
+          id="filter-close"
+          type="button"
+          class="grid size-9 cursor-pointer place-items-center rounded-md border border-line bg-surface-alt text-muted outline-none transition-colors hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+          aria-label="Close filters"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="mt-1.5 text-[0.7rem] leading-relaxed text-muted">
+      Pick one or more tools to highlight matching projects.
+    </p>
+  </div>
+
+  <!-- Independent scrollable filter groups -->
+  <div class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]">
+    {
+      groups.map((group, gi) => (
+        <details
+          open={group.open}
+          style={`--gi: ${gi}`}
+          class="filter-group group border-b border-line"
+        >
+          <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[0.74rem] font-medium text-muted outline-none transition-colors select-none hover:bg-surface-alt/50 hover:text-fg active:bg-surface-alt/60 focus-visible:text-accent md:py-2.5 md:text-[0.72rem] [&::-webkit-details-marker]:hidden">
+            <svg
+              viewBox="0 0 24 24"
+              class="size-3 shrink-0 -rotate-90 transition-transform duration-200 group-open:rotate-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M5 8h14l-7 9z" />
+            </svg>
+            <span class="truncate">{group.label}</span>
+          </summary>
+
+          <ul class="pb-1.5">
+            {entries
+              .filter(([, t]) => t.group === group.id)
+              .map(([id, t]) => {
+                const count = counts[id] ?? 0;
+                const empty = hasCounts && count === 0;
+                return (
+                  <li class="filter-option">
+                    <label
+                      class:list={[
+                        "flex min-h-[44px] cursor-pointer items-center gap-2.5 border-l-2 border-transparent px-4 py-2.5 text-muted transition-colors duration-150 hover:bg-accent-soft/50 hover:text-fg active:bg-accent-soft/60 has-checked:border-accent has-checked:bg-accent-soft/75 has-checked:text-accent md:min-h-0 md:py-2",
+                        empty && "opacity-45",
+                      ]}
+                    >
+                      <input
+                        type="checkbox"
+                        class="peer sr-only"
+                        value={id}
+                        data-filter
+                        data-label={t.label}
+                      />
+                      <span class="grid size-4 shrink-0 place-items-center rounded-sm border border-line bg-surface-alt text-bg transition-[colors,transform] duration-150 peer-checked:scale-105 peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-checked:[&_svg]:opacity-100">
+                        <svg
+                          viewBox="0 0 24 24"
+                          class="size-3 opacity-0 transition-opacity"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="3.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12l4.5 4.5L19 7" />
+                        </svg>
+                      </span>
+                      <TechIcon id={id} class="size-4 shrink-0" />
+                      <span class="min-w-0 flex-1 truncate peer-checked:font-medium peer-checked:text-accent">
+                        {t.label}
+                      </span>
+                      {hasCounts && (
+                        <span class="shrink-0 text-[0.66rem] text-code-comment tabular-nums peer-checked:text-accent">
+                          {count}
+                        </span>
+                      )}
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+        </details>
+      ))
+    }
+  </div>
+
+  <!-- Mobile drawer footer button -->
+  <div class="shrink-0 border-t border-line bg-surface-alt/50 p-3 md:hidden">
+    <button
+      id="filter-apply"
+      type="button"
+      class="min-h-[44px] w-full cursor-pointer rounded-md bg-accent px-4 py-2.5 text-[0.78rem] font-medium text-bg outline-none transition-[filter,transform] hover:brightness-110 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+    >
+      Show {totalCount} {totalCount === 1 ? "project" : "projects"}
+    </button>
+  </div>
 </aside>
+
+<style>
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .filter-drawer {
+      animation: filter-sidebar-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .filter-group[open] .filter-option {
+      animation: filter-option-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+  }
+
+  @keyframes filter-sidebar-in {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes filter-option-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 767px) {
+    :global(body[data-filter-drawer-open]) {
+      overflow: hidden;
+    }
+
+    .filter-drawer {
+      transform: translateX(100%);
+      visibility: hidden;
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 280ms;
+    }
+
+    .filter-drawer[data-open="true"] {
+      transform: translateX(0);
+      visibility: visible;
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+
+    /* Right-to-left stagger matching Header.astro's drawer-link cascade */
+    .filter-group {
+      opacity: 0;
+      transform: translateX(14px);
+      transition:
+        opacity 200ms ease,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .filter-drawer[data-open="true"] .filter-group {
+      opacity: 1;
+      transform: translateX(0);
+      transition-delay: calc(var(--gi, 0) * 55ms + 70ms);
+    }
+
+    .filter-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .filter-backdrop[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .filter-drawer,
+    .filter-backdrop,
+    .filter-group {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+</style>

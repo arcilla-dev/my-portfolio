@@ -1,0 +1,803 @@
+---
+// Rendered once inside projects.astro. Populated dynamically when a card is clicked.
+---
+
+<dialog
+  id="project-modal"
+  aria-labelledby="modal-title"
+  class="project-modal overflow-hidden border border-line bg-surface p-0 text-fg shadow-card outline-none"
+>
+  <div class="flex min-h-0 flex-1 flex-col">
+    <!-- Top title bar (serves as swipe-down handle on mobile bottom sheet) -->
+    <header
+      id="modal-header"
+      class="relative shrink-0 border-b border-line bg-surface-alt/50 px-4 pt-3 pb-3 max-sm:touch-none sm:px-6 sm:py-4"
+    >
+      <!-- Mobile drag-handle indicator -->
+      <div class="mb-2.5 flex justify-center sm:hidden" aria-hidden="true">
+        <span class="h-1 w-9 rounded-full bg-line"></span>
+      </div>
+
+      <div class="flex items-start justify-between gap-3 sm:gap-4">
+        <div class="min-w-0">
+          <p id="modal-meta" class="truncate text-[0.68rem] text-code-comment"></p>
+          <h2
+            id="modal-title"
+            class="mt-0.5 line-clamp-2 text-[1rem] font-medium leading-snug text-fg sm:truncate sm:text-[1.15rem]"
+          ></h2>
+        </div>
+
+        <button
+          id="modal-close"
+          type="button"
+          class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-surface text-muted outline-none transition-colors hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent sm:size-8"
+          aria-label="Close project preview"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable body: Media stage + Description + Tech -->
+    <div id="modal-body" class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]">
+      <!-- Auto-panning slideshow stage (aspect-ratio scaled cleanly for mobile portrait & landscape) -->
+      <div
+        id="modal-stage"
+        data-paused="false"
+        class="group/stage relative aspect-[16/9] max-h-[min(52dvh,26rem)] min-h-[10rem] w-full shrink-0 touch-pan-y overflow-hidden border-b border-line bg-bg/70 select-none"
+        aria-roledescription="carousel"
+        aria-label="Project screenshots"
+      >
+        <div id="modal-slides" class="relative size-full" aria-live="off"></div>
+
+        <!-- Subtle vignette behind bottom controls -->
+        <div
+          id="modal-stage-scrim"
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent"
+          aria-hidden="true"
+        ></div>
+
+        <!-- Prev / Next buttons (shown only with 2+ slides) -->
+        <button
+          id="modal-prev"
+          type="button"
+          hidden
+          class="absolute top-1/2 left-2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line/70 bg-surface/90 text-fg backdrop-blur-sm outline-none transition-[color,border-color,opacity,transform] hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent sm:left-3 sm:size-8 sm:bg-surface/85"
+          aria-label="Previous screenshot"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+
+        <button
+          id="modal-next"
+          type="button"
+          hidden
+          class="absolute top-1/2 right-2 z-20 grid size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line/70 bg-surface/90 text-fg backdrop-blur-sm outline-none transition-[color,border-color,opacity,transform] hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent sm:right-3 sm:size-8 sm:bg-surface/85"
+          aria-label="Next screenshot"
+        >
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+
+        <!-- Bottom media controls: caption stacks cleanly above controls on narrow phones -->
+        <div
+          id="modal-media-bar"
+          class="absolute inset-x-0 bottom-2.5 z-20 flex flex-col items-start gap-2 px-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-3.5"
+        >
+          <p
+            id="modal-caption"
+            hidden
+            class="max-w-full truncate rounded bg-black/60 px-2 py-0.5 text-[0.68rem] text-white/90 backdrop-blur-sm sm:min-w-0"
+          ></p>
+
+          <div class="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-2">
+            <div id="modal-dots" hidden class="flex items-center gap-3 sm:gap-1.5" role="tablist" aria-label="Choose screenshot"></div>
+
+            <span
+              id="modal-counter"
+              hidden
+              class="rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] text-white/90 tabular-nums backdrop-blur-sm"
+            ></span>
+
+            <button
+              id="modal-pause"
+              type="button"
+              hidden
+              class="grid size-9 cursor-pointer place-items-center rounded-md border border-white/20 bg-black/60 text-white/90 backdrop-blur-sm outline-none transition-colors hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent sm:size-7 sm:bg-black/55"
+              aria-label="Pause motion"
+              aria-pressed="false"
+            >
+              <svg data-icon-pause viewBox="0 0 24 24" class="size-3.5 sm:size-3" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+              <svg data-icon-play viewBox="0 0 24 24" class="hidden size-3.5 sm:size-3" fill="currentColor" aria-hidden="true">
+                <path d="M7 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 7 5.5z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Auto-advance progress line (shown only with 2+ slides) -->
+        <div
+          id="modal-progress-track"
+          hidden
+          class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px] bg-white/15"
+          aria-hidden="true"
+        >
+          <span id="modal-progress" class="slide-progress block size-full origin-left bg-accent"></span>
+        </div>
+      </div>
+
+      <!-- Description & full tech stack -->
+      <div class="space-y-4 p-4 sm:space-y-5 sm:p-6">
+        <div>
+          <p class="mb-1.5 text-[0.68rem] text-code-comment">// overview</p>
+          <p
+            id="modal-description"
+            class="whitespace-pre-line text-[0.84rem] leading-[1.7] text-fg/90 sm:leading-[1.72]"
+          ></p>
+        </div>
+
+        <div id="modal-tech-wrap" hidden>
+          <p class="mb-2 text-[0.68rem] text-code-comment">// built with</p>
+          <ul id="modal-tech" class="flex flex-wrap gap-1.5" aria-label="Technologies used"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom action bar: thumb-friendly 44px buttons + iOS safe-area inset -->
+    <footer class="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface-alt/50 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
+      <p id="modal-no-links" hidden class="mr-auto text-[0.72rem] text-muted">
+        // links coming soon
+      </p>
+
+      <a
+        id="modal-repo"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+        class="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 py-2 text-[0.78rem] font-medium text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent sm:min-h-[38px] sm:flex-initial sm:text-[0.76rem]"
+      >
+        <svg viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m16 18 6-6-6-6" />
+          <path d="m8 6-6 6 6 6" />
+        </svg>
+        <span>Repository</span>
+      </a>
+
+      <a
+        id="modal-live"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+        class="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-accent bg-accent px-4 py-2 text-[0.78rem] font-medium text-bg outline-none transition-[filter,transform] hover:brightness-110 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:min-h-[38px] sm:flex-initial sm:text-[0.76rem]"
+      >
+        <span>Live site</span>
+        <svg viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h6v6" />
+          <path d="M10 14 21 3" />
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </svg>
+      </a>
+    </footer>
+  </div>
+</dialog>
+
+<style>
+  :global(body[data-modal-open] #projects-scroll) {
+    overflow: hidden;
+  }
+
+  .project-modal {
+    overscroll-behavior: contain;
+  }
+
+  .project-modal:not([open]) {
+    display: none;
+  }
+
+  .project-modal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Mobile (< 640px): bottom sheet anchored cleanly to bottom edge */
+  @media (max-width: 639px) {
+    .project-modal {
+      margin: auto 0 0 0;
+      width: 100%;
+      max-width: 100%;
+      max-height: min(92dvh, calc(100dvh - env(safe-area-inset-top) - 0.75rem));
+      border-right: 0;
+      border-bottom: 0;
+      border-left: 0;
+      border-radius: 1rem 1rem 0 0;
+    }
+
+    .project-modal[open] {
+      opacity: 1;
+      transform: translateY(100%);
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .project-modal[open][data-open="true"] {
+      transform: translateY(0);
+    }
+  }
+
+  /* Tablet / Desktop (>= 640px): centered dialog */
+  @media (min-width: 640px) {
+    .project-modal {
+      margin: auto;
+      width: min(46rem, calc(100vw - 2rem));
+      max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      border-radius: 0.75rem;
+    }
+
+    .project-modal[open] {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition:
+        opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .project-modal[open][data-open="true"] {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .project-modal::backdrop {
+    background-color: rgba(10, 14, 20, 0.72);
+    background-color: color-mix(in srgb, var(--bg) 74%, transparent);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+
+  .project-modal[data-open="true"]::backdrop {
+    opacity: 1;
+  }
+
+  /* Slideshow fade + gentle Ken Burns pan */
+  :global(.modal-slide) {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :global(.modal-slide[data-active="true"]) {
+    opacity: 1;
+    z-index: 1;
+  }
+
+  :global(.modal-slide img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.modal-slide[data-active="true"][data-pan="a"] img) {
+      animation: modal-pan-a 8s ease-in-out infinite alternate;
+    }
+
+    :global(.modal-slide[data-active="true"][data-pan="b"] img) {
+      animation: modal-pan-b 8s ease-in-out infinite alternate;
+    }
+
+    :global(.slide-progress.is-running) {
+      animation: modal-progress var(--slide-ms, 4500ms) linear forwards;
+    }
+
+    #modal-stage[data-paused="true"] :global(.modal-slide img),
+    #modal-stage[data-hovered="true"] :global(.modal-slide img),
+    #modal-stage[data-paused="true"] :global(.slide-progress),
+    #modal-stage[data-hovered="true"] :global(.slide-progress) {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes modal-pan-a {
+    from {
+      transform: scale(1) translate3d(-0.4%, 0, 0);
+    }
+    to {
+      transform: scale(1.025) translate3d(0.4%, 0, 0);
+    }
+  }
+
+  @keyframes modal-pan-b {
+    from {
+      transform: scale(1.025) translate3d(0.4%, 0, 0);
+    }
+    to {
+      transform: scale(1) translate3d(-0.4%, 0, 0);
+    }
+  }
+
+  @keyframes modal-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-modal[open],
+    .project-modal::backdrop,
+    :global(.modal-slide) {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+
+<script>
+  type SlideData = { src: string; alt: string; caption?: string };
+  type ModalPayload = {
+    number: string;
+    slug: string;
+    title: string;
+    description: string;
+    hue: number;
+    slides: SlideData[];
+    repoHref?: string;
+    liveHref?: string;
+  };
+
+  const SLIDE_MS = 4500;
+  const safeHref = (url?: string) =>
+    Boolean(url && (/^https?:\/\//i.test(url) || url.startsWith("/")));
+
+  let modalAbort: AbortController | undefined;
+
+  function initProjectModal() {
+    modalAbort?.abort();
+    const ac = new AbortController();
+    modalAbort = ac;
+    const { signal } = ac;
+
+    const dialog = document.getElementById("project-modal") as HTMLDialogElement | null;
+    if (!dialog) return;
+
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mobileSheetMq = window.matchMedia("(max-width: 639px)");
+
+    const headerEl = document.getElementById("modal-header")!;
+    const metaEl = document.getElementById("modal-meta")!;
+    const titleEl = document.getElementById("modal-title")!;
+    const closeBtn = document.getElementById("modal-close")!;
+    const bodyEl = document.getElementById("modal-body")!;
+    const stageEl = document.getElementById("modal-stage")!;
+    const slidesEl = document.getElementById("modal-slides")!;
+    const scrimEl = document.getElementById("modal-stage-scrim")!;
+    const prevBtn = document.getElementById("modal-prev")!;
+    const nextBtn = document.getElementById("modal-next")!;
+    const captionEl = document.getElementById("modal-caption")!;
+    const dotsEl = document.getElementById("modal-dots")!;
+    const counterEl = document.getElementById("modal-counter")!;
+    const pauseBtn = document.getElementById("modal-pause")!;
+    const pauseIcon = pauseBtn.querySelector<SVGElement>("[data-icon-pause]")!;
+    const playIcon = pauseBtn.querySelector<SVGElement>("[data-icon-play]")!;
+    const progressTrack = document.getElementById("modal-progress-track")!;
+    const progressBar = document.getElementById("modal-progress")!;
+    const descEl = document.getElementById("modal-description")!;
+    const techWrap = document.getElementById("modal-tech-wrap")!;
+    const techList = document.getElementById("modal-tech")!;
+    const repoLink = document.getElementById("modal-repo") as HTMLAnchorElement;
+    const liveLink = document.getElementById("modal-live") as HTMLAnchorElement;
+    const noLinksEl = document.getElementById("modal-no-links")!;
+
+    let lastTrigger: HTMLElement | null = null;
+    let slideNodes: HTMLElement[] = [];
+    let dotNodes: HTMLButtonElement[] = [];
+    let slideMeta: SlideData[] = [];
+    let activeIndex = 0;
+    let isPaused = false;
+    let isHovered = false;
+    let slideTimer: number | undefined;
+    let closeTimer: number | undefined;
+    let remaining = SLIDE_MS;
+    let startedAt = 0;
+    let touchStartX: number | null = null;
+    let touchStartY: number | null = null;
+
+    // Mobile bottom-sheet drag-to-close state
+    let sheetStartY: number | null = null;
+    let sheetDragY = 0;
+
+    progressBar.style.setProperty("--slide-ms", `${SLIDE_MS}ms`);
+
+    const canAdvance = () =>
+      dialog.open &&
+      slideNodes.length > 1 &&
+      !isPaused &&
+      !isHovered &&
+      !prefersReduced;
+
+    const clearSlideTimer = () => {
+      if (slideTimer) {
+        window.clearTimeout(slideTimer);
+        slideTimer = undefined;
+      }
+    };
+
+    const restartProgressBar = () => {
+      progressBar.classList.remove("is-running");
+      void progressBar.offsetWidth;
+      if (slideNodes.length > 1 && !prefersReduced) {
+        progressBar.classList.add("is-running");
+      }
+    };
+
+    const scheduleAdvance = () => {
+      clearSlideTimer();
+      if (!canAdvance()) return;
+      startedAt = Date.now();
+      slideTimer = window.setTimeout(() => goToSlide(activeIndex + 1), remaining);
+    };
+
+    const syncPauseUI = () => {
+      stageEl.dataset.paused = String(isPaused);
+      stageEl.dataset.hovered = String(isHovered);
+      pauseBtn.setAttribute("aria-pressed", String(isPaused));
+      pauseBtn.setAttribute("aria-label", isPaused ? "Resume motion" : "Pause motion");
+      pauseIcon.classList.toggle("hidden", isPaused);
+      playIcon.classList.toggle("hidden", !isPaused);
+    };
+
+    const goToSlide = (nextIdx: number) => {
+      if (!slideNodes.length) return;
+      activeIndex = (nextIdx + slideNodes.length) % slideNodes.length;
+      slideNodes.forEach((node, i) => {
+        node.dataset.active = String(i === activeIndex);
+      });
+      dotNodes.forEach((dot, i) => {
+        const active = i === activeIndex;
+        dot.setAttribute("aria-selected", String(active));
+        dot.className = active
+          ? "relative size-2 cursor-pointer rounded-full bg-accent transition-all before:absolute before:-inset-1.5 before:content-['']"
+          : "relative size-2 cursor-pointer rounded-full bg-white/45 transition-all hover:bg-white/80 before:absolute before:-inset-1.5 before:content-['']";
+      });
+
+      const current = slideMeta[activeIndex];
+      if (current?.caption) {
+        captionEl.textContent = current.caption;
+        captionEl.hidden = false;
+      } else {
+        captionEl.hidden = true;
+      }
+      if (slideNodes.length > 1) {
+        counterEl.textContent = `${activeIndex + 1} / ${slideNodes.length}`;
+      }
+
+      remaining = SLIDE_MS;
+      restartProgressBar();
+      scheduleAdvance();
+    };
+
+    const setPaused = (paused: boolean) => {
+      if (paused && slideTimer) {
+        remaining = Math.max(250, remaining - (Date.now() - startedAt));
+        clearSlideTimer();
+      }
+      isPaused = paused;
+      syncPauseUI();
+      if (!paused) scheduleAdvance();
+    };
+
+    const renderMedia = (payload: ModalPayload) => {
+      clearSlideTimer();
+      slidesEl.replaceChildren();
+      dotsEl.replaceChildren();
+      slideNodes = [];
+      dotNodes = [];
+      slideMeta = payload.slides;
+      activeIndex = 0;
+      isPaused = false;
+      isHovered = false;
+      remaining = SLIDE_MS;
+      syncPauseUI();
+
+      const count = payload.slides.length;
+      const multi = count > 1;
+
+      prevBtn.hidden = !multi;
+      nextBtn.hidden = !multi;
+      dotsEl.hidden = !multi;
+      counterEl.hidden = !multi;
+      progressTrack.hidden = !multi || prefersReduced;
+      pauseBtn.hidden = count === 0 || prefersReduced;
+      scrimEl.hidden = count === 0;
+
+      if (count === 0) {
+        captionEl.hidden = true;
+        const cover = document.createElement("div");
+        cover.className = "grid size-full place-items-center";
+        cover.style.background = `linear-gradient(135deg, hsl(${payload.hue} 55% 15%), hsl(${(payload.hue + 50) % 360} 65% 32%))`;
+        const mark = document.createElement("span");
+        mark.className = "text-[3.2rem] text-white/20 select-none";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "</>";
+        cover.appendChild(mark);
+        slidesEl.appendChild(cover);
+        return;
+      }
+
+      payload.slides.forEach((slide, i) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "modal-slide";
+        wrapper.dataset.active = String(i === 0);
+        wrapper.dataset.pan = i % 2 === 0 ? "a" : "b";
+
+        const img = document.createElement("img");
+        img.src = slide.src;
+        img.alt = slide.alt || `${payload.title} screenshot ${i + 1}`;
+        img.decoding = "async";
+        wrapper.appendChild(img);
+        slidesEl.appendChild(wrapper);
+        slideNodes.push(wrapper);
+
+        if (multi) {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.setAttribute("role", "tab");
+          dot.setAttribute("aria-label", `Show screenshot ${i + 1}`);
+          dot.setAttribute("aria-selected", String(i === 0));
+          dot.addEventListener("click", () => goToSlide(i), { signal });
+          dotsEl.appendChild(dot);
+          dotNodes.push(dot);
+        }
+      });
+
+      goToSlide(0);
+    };
+
+    const openModal = (trigger: HTMLElement) => {
+      const raw = trigger.dataset.projectPayload;
+      if (!raw) return;
+
+      let payload: ModalPayload;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        return;
+      }
+
+      if (closeTimer) {
+        window.clearTimeout(closeTimer);
+        closeTimer = undefined;
+      }
+
+      dialog.style.transform = "";
+      dialog.style.transition = "";
+      lastTrigger = trigger;
+      metaEl.textContent = `Project ${payload.number} // ${payload.slug}`;
+      titleEl.textContent = payload.title;
+      descEl.textContent = payload.description;
+
+      // Clone full tech stack pills (reuses Astro's TechIcon.astro output safely)
+      techList.replaceChildren();
+      const card = trigger.closest("[data-project-card]");
+      const tpl = card?.querySelector<HTMLTemplateElement>("[data-modal-tech]");
+      if (tpl && tpl.content.childElementCount > 0) {
+        techList.appendChild(tpl.content.cloneNode(true));
+        techWrap.hidden = false;
+      } else {
+        techWrap.hidden = true;
+      }
+
+      // Wire Repository & Live buttons (safe-scheme guarded)
+      const hasRepo = safeHref(payload.repoHref);
+      const hasLive = safeHref(payload.liveHref);
+      repoLink.hidden = !hasRepo;
+      liveLink.hidden = !hasLive;
+      noLinksEl.hidden = hasRepo || hasLive;
+      if (hasRepo) repoLink.href = payload.repoHref!;
+      if (hasLive) liveLink.href = payload.liveHref!;
+
+      bodyEl.scrollTop = 0;
+      delete dialog.dataset.open;
+
+      if (!dialog.open) dialog.showModal();
+      document.body.setAttribute("data-modal-open", "");
+      renderMedia(payload);
+
+      requestAnimationFrame(() => {
+        dialog.dataset.open = "true";
+      });
+    };
+
+    const closeModal = () => {
+      if (!dialog.open || closeTimer) return;
+      clearSlideTimer();
+      dialog.style.transform = "";
+      dialog.style.transition = "";
+      delete dialog.dataset.open;
+
+      const finish = () => {
+        closeTimer = undefined;
+        if (dialog.open) dialog.close();
+        document.body.removeAttribute("data-modal-open");
+        lastTrigger?.focus({ preventScroll: true });
+      };
+
+      const ms = mobileSheetMq.matches ? 280 : 210;
+      if (prefersReduced) finish();
+      else closeTimer = window.setTimeout(finish, ms);
+    };
+
+    // Intercept unmodified left-clicks on project cards
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+          return;
+        }
+        const target = e.target as HTMLElement | null;
+        const trigger = target?.closest<HTMLElement>("[data-open-project]");
+        if (!trigger) return;
+        e.preventDefault();
+        openModal(trigger);
+      },
+      { signal }
+    );
+
+    closeBtn.addEventListener("click", closeModal, { signal });
+
+    dialog.addEventListener(
+      "click",
+      (e) => {
+        if (e.target === dialog) closeModal();
+      },
+      { signal }
+    );
+
+    dialog.addEventListener(
+      "cancel",
+      (e) => {
+        e.preventDefault();
+        closeModal();
+      },
+      { signal }
+    );
+
+    // Mobile bottom-sheet swipe-down on header handle
+    headerEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (!mobileSheetMq.matches) return;
+        if ((e.target as HTMLElement | null)?.closest("button")) return;
+        sheetStartY = e.touches[0]?.clientY ?? null;
+        sheetDragY = 0;
+        dialog.style.transition = "none";
+      },
+      { passive: true, signal }
+    );
+
+    headerEl.addEventListener(
+      "touchmove",
+      (e) => {
+        if (sheetStartY === null) return;
+        const y = e.touches[0]?.clientY ?? sheetStartY;
+        sheetDragY = Math.max(0, y - sheetStartY);
+        if (sheetDragY > 0) {
+          e.preventDefault();
+          dialog.style.transform = `translateY(${sheetDragY}px)`;
+        }
+      },
+      { passive: false, signal }
+    );
+
+    const endSheetDrag = () => {
+      if (sheetStartY === null) return;
+      const shouldClose = sheetDragY > 75;
+      sheetStartY = null;
+      sheetDragY = 0;
+      dialog.style.transition = "";
+      if (shouldClose) closeModal();
+      else dialog.style.transform = "";
+    };
+
+    headerEl.addEventListener("touchend", endSheetDrag, { passive: true, signal });
+    headerEl.addEventListener("touchcancel", endSheetDrag, { passive: true, signal });
+
+    // Slideshow controls
+    prevBtn.addEventListener("click", () => goToSlide(activeIndex - 1), { signal });
+    nextBtn.addEventListener("click", () => goToSlide(activeIndex + 1), { signal });
+    pauseBtn.addEventListener("click", () => setPaused(!isPaused), { signal });
+
+    // Pause pan + timer when hovering stage with a mouse
+    stageEl.addEventListener(
+      "pointerenter",
+      (e) => {
+        if (e.pointerType !== "mouse" || slideNodes.length === 0) return;
+        if (slideTimer) {
+          remaining = Math.max(250, remaining - (Date.now() - startedAt));
+          clearSlideTimer();
+        }
+        isHovered = true;
+        syncPauseUI();
+      },
+      { signal }
+    );
+
+    stageEl.addEventListener(
+      "pointerleave",
+      (e) => {
+        if (e.pointerType !== "mouse") return;
+        isHovered = false;
+        syncPauseUI();
+        scheduleAdvance();
+      },
+      { signal }
+    );
+
+    // Touch swipe left/right between screenshots (strictly ignores vertical scroll drags)
+    stageEl.addEventListener(
+      "touchstart",
+      (e) => {
+        touchStartX = e.touches[0]?.clientX ?? null;
+        touchStartY = e.touches[0]?.clientY ?? null;
+      },
+      { passive: true, signal }
+    );
+
+    stageEl.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchStartX === null || touchStartY === null || slideNodes.length < 2) return;
+        const endX = e.changedTouches[0]?.clientX ?? touchStartX;
+        const endY = e.changedTouches[0]?.clientY ?? touchStartY;
+        const dx = endX - touchStartX;
+        const dy = endY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          goToSlide(activeIndex + (dx < 0 ? 1 : -1));
+        }
+      },
+      { passive: true, signal }
+    );
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (!dialog.open || slideNodes.length < 2) return;
+        if (e.key === "ArrowRight") goToSlide(activeIndex + 1);
+        if (e.key === "ArrowLeft") goToSlide(activeIndex - 1);
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        clearSlideTimer();
+        if (closeTimer) window.clearTimeout(closeTimer);
+        document.body.removeAttribute("data-modal-open");
+        if (dialog.open) dialog.close();
+        ac.abort();
+      },
+      { once: true, signal }
+    );
+  }
+
+  initProjectModal();
+  document.addEventListener("astro:page-load", initProjectModal);
+</script>

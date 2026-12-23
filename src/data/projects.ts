@@ -1,64 +1,70 @@
 import type { TechId } from "./techs";
 
+export type ProjectSlide =
+  | string
+  | { src: string; alt?: string; caption?: string };
+
 export interface Project {
-  /** Shown after the number, e.g. "Project 1 // _ui-animations" */
-  slug: string;
+  /** Card and modal heading. The IDE comment (e.g. "// meneses-one-stop") is derived from this. */
+  title: string;
   description: string;
   /** Used by the sidebar filters. The first one is shown as the badge on the card. */
   tech: TechId[];
-  /** Where the "view-project" button goes (live demo, repo, case study...). */
-  href: string;
-  /** Optional cover image, e.g. "/projects/nimbus.jpg" (put files in /public/projects). */
-  image?: string;
-  /** Hue (0-360) of the placeholder cover used when there is no image. */
+  /** Screenshots or snippet images (first item = card cover; 2+ = modal slideshow). */
+  images?: ProjectSlide[];
+  /** Optional modal footer buttons (omit both for placeholders). */
+  repoHref?: string;
+  liveHref?: string;
+  /** Hue (0-360) of the placeholder cover used when there are no images. */
   hue?: number;
 }
 
 /**
  * Add a new project by adding an object to this array. That's it:
- * the card, the numbering and the filters all update automatically.
+ * the card, the numbering, the filters, and the modal all update automatically.
  */
 export const projects: Project[] = [
-    {
-    slug: "Meneses One-Stop",
+  {
+    title: "Meneses One-Stop",
     description: "A student facing web service for Bulacan State University - Meneses Campus.",
     tech: ["Next.js", "Tailwind CSS", "Supabase", "PostgreSQL"],
-    href: "https://meneses-one-stop.vercel.app/",
-    image: "/Meneses-One-Stop.png"
+    repoHref: "https://github.com/arcilla-dev/meneses-one-stop",
+    liveHref: "https://meneses-one-stop.vercel.app/",
+    images: [
+      "/project-1/Meneses-One-Stop.png", 
+      "/project-1/Login-Page.png", 
+      "/project-1/Landing-Page.png",
+    ],
   },
   {
-    slug: "My Personal Portfolio",
-    description: "My personal portfolio built with Astro",
+    title: "My Personal Portfolio",
+    description: "My personal portfolio built with Astro.",
     tech: ["Astro", "Tailwind CSS"],
-    href: "https://arcilladev.vercel.app/",
-    image: "/my-portfolio.png"
+    liveHref: "https://arcilladev.vercel.app/",
+    images: ["/my-portfolio.png"],
   },
   {
-    slug: "Placeholder 1",
-    description: "Placehodler for unbuilt projects",
+    title: "Placeholder 1",
+    description: "Placeholder for unbuilt projects",
     tech: ["React"],
-    href: "#",
     hue: 350,
   },
   {
-    slug: "Placeholder 2",
+    title: "Placeholder 2",
     description: "Another placeholder",
     tech: ["React"],
-    href: "#",
     hue: 290,
   },
   {
-    slug: "Placeholder 3",
+    title: "Placeholder 3",
     description: "Yet another placeholder",
     tech: ["React"],
-    href: "#",
     hue: 190,
   },
   {
-    slug: "Placeholder 4",
+    title: "Placeholder 4",
     description: "Placeholder final",
     tech: ["React"],
-    href: "#",
     hue: 100,
   },
 ];

@@ -2,86 +2,710 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ProjectFilters from "../components/Project-components/ProjectFilters.astro";
 import ProjectCard from "../components/Project-components/ProjectCard.astro";
+import ProjectModal from "../components/Project-components/ProjectModal.astro";
 import { projects } from "../data/projects";
+import GridBackground from "../components/Hero-components/GridBackground.astro";
+
+// Count projects per technology (deduplicated per project)
+const techCounts: Record<string, number> = {};
+for (const project of projects) {
+  for (const id of new Set(project.tech)) {
+    techCounts[id] = (techCounts[id] ?? 0) + 1;
+  }
+}
 ---
 
 <BaseLayout
-	title="Projects | Josh Nathaniel Arcilla"
-	description="Selected projects by Josh Nathaniel Arcilla, filterable by technology."
-	current="projects"
-	brand={"<My_Projects/>"}
+  title="Projects | Josh Nathaniel Arcilla"
+  description="Selected projects by Josh Nathaniel Arcilla, filterable by technology."
+  current="projects"
+  brand={"<My_Projects/>"}
 >
-	<main id="main" class="flex min-h-0 flex-1 flex-col pt-(--bar-h) pb-(--bar-h) md:flex-row">
-		<ProjectFilters />
+  <main
+    id="main"
+    class="flex h-dvh min-h-0 w-full shrink-0 flex-col overflow-hidden pt-[calc(var(--bar-h)+env(safe-area-inset-top))] pb-[calc(var(--bar-h)+env(safe-area-inset-bottom))] md:flex-row"
+  >
+    <ProjectFilters counts={techCounts} totalCount={projects.length} />
 
-		<section class="flex min-h-0 min-w-0 flex-1 flex-col">
-			<!-- Active-filter tab -->
-			<div class="flex h-[2.6rem] shrink-0 items-stretch border-b border-line bg-surface text-[0.7rem]">
-				<div class="flex items-center gap-4 border-r border-line bg-bg px-4 text-accent">
-					<span id="filter-label">all_projects</span>
-					<button
-						id="filter-clear"
-						type="button"
-						hidden
-						class="cursor-pointer text-muted transition-colors hover:text-accent"
-						aria-label="Clear filters"
-					>
-						<svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-							<path d="M6 6l12 12M18 6L6 18" />
-						</svg>
-					</button>
-				</div>
-			</div>
+    <section class="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
+			<!-- Centered behind the project cards, stationary while #projects-scroll glides over it -->
+      <GridBackground class="opacity-65" parallax />
+      <!-- Independent scroll pane for intro, sticky filter bar, and cards -->
+      <div
+        id="projects-scroll"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]"
+      >
+        <!-- Intro header (compact on phones so cards peek cleanly above the fold) -->
+        <header class="projects-intro border-b border-line px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:py-7">
+          <p class="mb-1 text-[0.68rem] text-code-comment sm:mb-1.5 sm:text-[0.7rem]">// selected builds</p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 class="text-[clamp(1.35rem,5vw,1.9rem)] font-normal tracking-tight text-fg">
+              Projects
+            </h1>
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.68rem] text-muted tabular-nums"
+            >
+              <span class="relative flex size-1.5" aria-hidden="true">
+                <span class="absolute inline-flex size-full rounded-full bg-accent opacity-60 motion-safe:animate-ping [animation-duration:2.6s]"></span>
+                <span class="relative inline-flex size-1.5 rounded-full bg-accent"></span>
+              </span>
+              {projects.length} {projects.length === 1 ? "project" : "projects"}
+            </span>
+          </div>
+          <p class="mt-1.5 max-w-[62ch] text-[0.78rem] leading-relaxed text-muted sm:mt-2 sm:text-[0.8rem]">
+            <span class="hidden md:inline">
+              Click any card to inspect the project, or pick technologies on the left to narrow the list.
+            </span>
+            <span class="md:hidden">
+              Tap any card to preview, or tap Filters below to narrow the list.
+            </span>
+          </p>
+        </header>
 
-			<div class="flex-1 overflow-y-auto p-6 md:px-8 md:py-9 [scrollbar-width:thin]">
-				<ul class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-5 gap-y-8">
-					{
-						projects.map((project, i) => (
-							<li data-project data-tech={project.tech.join(" ")} class="list-none">
-								<ProjectCard project={project} number={i + 1} />
-							</li>
-						))
-					}
-				</ul>
+        <!-- Sticky status bar, horizontal mobile chip rail, and scroll-progress hairline -->
+        <div
+          id="projects-toolbar"
+          class="sticky top-0 z-20 flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line bg-surface/92 px-4 py-2.5 text-[0.72rem] backdrop-blur transition-shadow duration-200 data-[scrolled]:shadow-card sm:gap-x-3 sm:px-6 md:px-8"
+        >
+          <!-- Mobile filter drawer trigger -->
+          <button
+            id="filter-toggle"
+            type="button"
+            class="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface-alt px-3 py-1.5 text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent md:hidden"
+            aria-expanded="false"
+            aria-controls="filter-drawer"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="size-3.5 text-accent"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16M7 12h10M10 18h4" />
+            </svg>
+            <span>Filters</span>
+            <span
+              id="filter-toggle-badge"
+              hidden
+              class="rounded bg-accent px-1.5 py-0.5 text-[0.62rem] font-medium text-bg tabular-nums"
+            ></span>
+          </button>
 
-				<p id="empty-state" hidden class="py-16 text-center text-[0.8rem] text-muted">
-					// no projects match these filters
-				</p>
-			</div>
-		</section>
-	</main>
+          <span
+            id="filter-summary-wrap"
+            class="inline-block origin-left text-muted tabular-nums"
+            aria-live="polite"
+          >
+            <span id="filter-summary">Showing {projects.length} of {projects.length}</span><span class="max-[380px]:sr-only"> {projects.length === 1 ? "project" : "projects"}</span>
+          </span>
+
+          <!-- Removable chips: horizontal scroll rail on mobile so the sticky bar stays compact -->
+          <div
+            id="active-chips"
+            class="flex items-center gap-1.5 empty:hidden max-sm:order-last max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:pb-0.5 sm:flex-wrap [scrollbar-width:none]"
+            aria-label="Active filters"
+          ></div>
+
+          <button
+            id="filter-clear"
+            type="button"
+            hidden
+            class="ml-auto shrink-0 cursor-pointer rounded px-2 py-1.5 text-[0.7rem] text-muted outline-none transition-colors hover:bg-accent-soft hover:text-accent active:text-accent focus-visible:ring-2 focus-visible:ring-accent sm:py-1"
+          >
+            Clear all
+          </button>
+
+          <!-- Subtle IDE scroll progress indicator -->
+          <span
+            id="projects-progress"
+            aria-hidden="true"
+            class="pointer-events-none absolute right-0 -bottom-px left-0 h-[1.5px] origin-left bg-accent/70 will-change-transform"
+            style="transform: scaleX(0);"
+          ></span>
+        </div>
+
+        <!-- Project grid -->
+        <div class="px-4 py-5 pb-8 sm:px-6 sm:py-6 sm:pb-10 md:px-8 md:py-8 md:pb-12">
+          <ul
+            id="projects-grid"
+            data-total={projects.length}
+            class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16.5rem),1fr))] gap-x-5 gap-y-6 sm:gap-y-8"
+          >
+            {
+              projects.map((project, i) => (
+                <li
+                  data-project
+                  data-tech={project.tech.join(" ")}
+                  class="project-item list-none"
+                >
+                  <ProjectCard project={project} number={i + 1} />
+                </li>
+              ))
+            }
+          </ul>
+
+          <!-- Friendly empty state with recovery button -->
+          <div
+            id="empty-state"
+            hidden
+            class="mx-auto my-10 max-w-md rounded-lg border border-dashed border-line bg-surface/60 px-5 py-10 text-center sm:my-12 sm:px-6 sm:py-12"
+          >
+            <p class="text-[0.72rem] text-code-comment">// 0 matching projects</p>
+            <p class="mt-2 text-[0.88rem] text-fg">
+              No projects match the selected filters.
+            </p>
+            <p class="mt-1 text-[0.75rem] text-muted">
+              Try unchecking a tool or reset to see everything.
+            </p>
+            <button
+              id="empty-reset"
+              type="button"
+              class="mt-5 inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-[0.76rem] font-medium text-bg outline-none transition-[filter,transform] hover:brightness-110 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-0"
+            >
+              Show all projects
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <ProjectModal />
 </BaseLayout>
 
+<style>
+  /* Hide scrollbar inside mobile horizontal chip rail */
+  #active-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .projects-intro {
+      animation: projects-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    #projects-grid[data-reveal-ready] .project-item:not(.is-in) {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    .project-item {
+      transition:
+        opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--d, 0ms);
+    }
+
+    #projects-grid[data-filtered] .project-item {
+      transition-duration: 200ms, 240ms;
+      transition-delay: 0ms;
+    }
+
+    .project-item.is-leaving,
+    .project-item.is-entering {
+      opacity: 0;
+      transform: scale(0.96) translateY(8px);
+      transition-delay: 0ms;
+    }
+
+    :global(.chip-enter) {
+      animation: chip-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .is-count-bump {
+      animation: count-bump 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @keyframes projects-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes chip-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.88);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes count-bump {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.06);
+      color: var(--accent, currentColor);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+</style>
+
 <script>
-	const boxes = document.querySelectorAll<HTMLInputElement>("[data-filter]");
-	const items = document.querySelectorAll<HTMLElement>("[data-project]");
-	const label = document.getElementById("filter-label")!;
-	const clearBtn = document.getElementById("filter-clear")!;
-	const empty = document.getElementById("empty-state")!;
+  let projectsAbort: AbortController | undefined;
 
-	function apply() {
-		const active = [...boxes].filter((b) => b.checked);
-		const ids = active.map((b) => b.value);
-		let visible = 0;
+  function initProjectsPage() {
+    projectsAbort?.abort();
+    const ac = new AbortController();
+    projectsAbort = ac;
+    const { signal } = ac;
 
-		items.forEach((item) => {
-			const techs = (item.dataset.tech ?? "").split(" ");
-			// A project shows if it uses ANY of the checked technologies (none checked = show all).
-			const show = ids.length === 0 || ids.some((id) => techs.includes(id));
-			item.hidden = !show;
-			if (show) visible++;
-		});
+    const scrollEl = document.getElementById("projects-scroll");
+    const grid = document.getElementById("projects-grid");
+    if (!scrollEl || !grid) return;
 
-		label.textContent = active.length ? active.map((b) => b.dataset.label).join("; ") : "all_projects";
-		clearBtn.hidden = active.length === 0;
-		empty.hidden = visible !== 0;
-	}
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(pointer: fine)").matches;
 
-	boxes.forEach((b) => b.addEventListener("change", apply));
-	clearBtn.addEventListener("click", () => {
-		boxes.forEach((b) => (b.checked = false));
-		apply();
-	});
+    const toolbar = document.getElementById("projects-toolbar");
+    const progressBar = document.getElementById("projects-progress");
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>("[data-filter]"));
+    const items = Array.from(grid.querySelectorAll<HTMLElement>("[data-project]"));
+    const total = Number(grid.dataset.total ?? items.length);
 
-	apply();
+    const summaryWrap = document.getElementById("filter-summary-wrap");
+    const summary = document.getElementById("filter-summary");
+    const chipsContainer = document.getElementById("active-chips");
+    const clearBtn = document.getElementById("filter-clear");
+    const panelClearBtn = document.getElementById("filter-panel-clear");
+    const panelCount = document.getElementById("filter-panel-count");
+    const emptyState = document.getElementById("empty-state");
+    const emptyReset = document.getElementById("empty-reset");
+
+    // Mobile drawer elements + Header menu toggle for mutual exclusion
+    const drawer = document.getElementById("filter-drawer");
+    const backdrop = document.getElementById("filter-backdrop");
+    const toggleBtn = document.getElementById("filter-toggle");
+    const toggleBadge = document.getElementById("filter-toggle-badge");
+    const closeBtn = document.getElementById("filter-close");
+    const applyBtn = document.getElementById("filter-apply");
+    const navToggle = document.getElementById("menu-toggle");
+
+    let runId = 0;
+    const hideTimers = new WeakMap<HTMLElement, number>();
+    let prevSummaryText = summary?.textContent?.trim() ?? "";
+
+    // 1. Scroll-progress hairline + sticky toolbar shadow
+    let scrollRaf = 0;
+    const updateScrollUI = () => {
+      scrollRaf = 0;
+      const top = scrollEl.scrollTop;
+      const max = scrollEl.scrollHeight - scrollEl.clientHeight;
+      toolbar?.toggleAttribute("data-scrolled", top > 40);
+      if (progressBar) {
+        const ratio = max > 4 ? Math.min(1, Math.max(0, top / max)) : 0;
+        progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+    };
+
+    const onPaneScroll = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollUI);
+    };
+
+    scrollEl.addEventListener("scroll", onPaneScroll, { passive: true, signal });
+    const ro = new ResizeObserver(onPaneScroll);
+    ro.observe(scrollEl);
+    ro.observe(grid);
+    updateScrollUI();
+
+    // 2. One-shot staggered scroll-reveal inside #projects-scroll
+    let revealObserver: IntersectionObserver | undefined;
+    if (!prefersReduced && "IntersectionObserver" in window) {
+      grid.dataset.revealReady = "true";
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          let batchIdx = 0;
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target as HTMLElement;
+            const delay = Math.min(batchIdx * 55, 220);
+            el.style.setProperty("--d", `${delay}ms`);
+            requestAnimationFrame(() => el.classList.add("is-in"));
+            revealObserver?.unobserve(el);
+            batchIdx++;
+          });
+        },
+        { root: scrollEl, rootMargin: "0px 0px -24px 0px", threshold: 0.06 }
+      );
+      items.forEach((item) => revealObserver!.observe(item));
+    } else {
+      items.forEach((item) => item.classList.add("is-in"));
+    }
+
+    const pulseSummary = () => {
+      if (!summaryWrap || prefersReduced) return;
+      summaryWrap.classList.remove("is-count-bump");
+      void summaryWrap.offsetWidth;
+      summaryWrap.classList.add("is-count-bump");
+    };
+
+    const setDrawerOpen = (open: boolean) => {
+      if (!drawer || !toggleBtn) return;
+      // Close Header's mobile nav drawer BEFORE opening Filters (prevents z-40 overlap)
+      if (open && navToggle?.getAttribute("aria-expanded") === "true") {
+        navToggle.click();
+      }
+      drawer.dataset.open = String(open);
+      backdrop?.setAttribute("data-open", String(open));
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      document.body.toggleAttribute("data-filter-drawer-open", open);
+    };
+
+    // Close Filter drawer if user taps Header's hamburger button while Filters is open
+    navToggle?.addEventListener(
+      "click",
+      () => {
+        if (drawer?.dataset.open === "true") setDrawerOpen(false);
+      },
+      { signal }
+    );
+
+    const scrollToGridTopIfNeeded = () => {
+      if (scrollEl.scrollTop > 160) {
+        scrollEl.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+      }
+    };
+
+    const resetFilters = () => {
+      boxes.forEach((b) => (b.checked = false));
+      apply(true);
+      scrollToGridTopIfNeeded();
+    };
+
+    const renderChips = (active: HTMLInputElement[]) => {
+      if (!chipsContainer) return;
+      const existing = new Set(
+        Array.from(chipsContainer.querySelectorAll<HTMLButtonElement>("[data-chip-id]")).map(
+          (el) => el.dataset.chipId
+        )
+      );
+
+      chipsContainer.replaceChildren();
+
+      active.forEach((box) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.dataset.chipId = box.value;
+        chip.className = [
+          "inline-flex min-h-[28px] shrink-0 cursor-pointer items-center gap-1 rounded border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] text-accent outline-none transition-colors hover:border-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent sm:min-h-0 sm:px-2",
+          existing.has(box.value) ? "" : "chip-enter",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        chip.setAttribute("aria-label", `Remove ${box.dataset.label ?? box.value} filter`);
+
+        const text = document.createElement("span");
+        text.textContent = box.dataset.label ?? box.value;
+
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", "size-3");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2.5");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M6 6l12 12M18 6L6 18");
+        svg.appendChild(path);
+
+        chip.append(text, svg);
+        chip.addEventListener(
+          "click",
+          () => {
+            box.checked = false;
+            apply(true);
+          },
+          { signal }
+        );
+
+        chipsContainer.appendChild(chip);
+      });
+    };
+
+    const apply = (animate = false) => {
+      const currentRun = ++runId;
+      if (animate) grid.dataset.filtered = "true";
+
+      const active = boxes.filter((b) => b.checked);
+      const activeIds = active.map((b) => b.value);
+      const activeSet = new Set(activeIds);
+      let visible = 0;
+
+      items.forEach((item) => {
+        const techList = (item.dataset.tech ?? "").split(" ").filter(Boolean);
+        const show = activeIds.length === 0 || activeIds.some((id) => techList.includes(id));
+
+        const prevTimer = hideTimers.get(item);
+        if (prevTimer) window.clearTimeout(prevTimer);
+
+        item.querySelectorAll<HTMLElement>("[data-tech-chip]").forEach((chip) => {
+          const id = chip.dataset.techChip ?? "";
+          chip.dataset.matched = String(activeSet.has(id));
+        });
+        const overflow = item.querySelector<HTMLElement>("[data-tech-overflow]");
+        if (overflow) {
+          const hiddenIds = (overflow.dataset.techOverflow ?? "").split(" ").filter(Boolean);
+          overflow.dataset.matched = String(hiddenIds.some((id) => activeSet.has(id)));
+        }
+
+        if (show) {
+          visible++;
+          if (animate) {
+            item.classList.add("is-in");
+            revealObserver?.unobserve(item);
+          }
+          if (item.hidden) {
+            item.hidden = false;
+            item.classList.add("is-in");
+            if (animate && !prefersReduced) {
+              item.classList.add("is-entering");
+              item.classList.remove("is-leaving");
+              void item.offsetWidth;
+              requestAnimationFrame(() => {
+                if (runId === currentRun) item.classList.remove("is-entering");
+              });
+            }
+          } else {
+            item.classList.remove("is-leaving", "is-entering");
+          }
+        } else if (!item.hidden) {
+          if (animate && !prefersReduced) {
+            item.classList.add("is-leaving");
+            const timer = window.setTimeout(() => {
+              if (runId === currentRun) {
+                item.hidden = true;
+                item.classList.remove("is-leaving");
+                updateScrollUI();
+              }
+            }, 200);
+            hideTimers.set(item, timer);
+          } else {
+            item.hidden = true;
+            item.classList.remove("is-leaving", "is-entering");
+          }
+        }
+      });
+
+      const nextSummary =
+        active.length === 0
+          ? `Showing ${total} of ${total}`
+          : `Showing ${visible} of ${total}`;
+
+      if (summary) {
+        summary.textContent = nextSummary;
+        if (animate && nextSummary !== prevSummaryText) pulseSummary();
+      }
+      prevSummaryText = nextSummary;
+
+      if (applyBtn) {
+        applyBtn.textContent =
+          visible === 0
+            ? "No matching projects"
+            : `Show ${visible} ${visible === 1 ? "project" : "projects"}`;
+      }
+
+      const hasActive = active.length > 0;
+      if (clearBtn) clearBtn.hidden = !hasActive;
+      if (panelClearBtn) panelClearBtn.hidden = !hasActive;
+      if (panelCount) {
+        panelCount.hidden = !hasActive;
+        panelCount.textContent = `${active.length} on`;
+      }
+      if (toggleBadge) {
+        toggleBadge.hidden = !hasActive;
+        toggleBadge.textContent = String(active.length);
+      }
+      if (emptyState) emptyState.hidden = visible !== 0;
+
+      renderChips(active);
+      requestAnimationFrame(updateScrollUI);
+    };
+
+    boxes.forEach((b) =>
+      b.addEventListener(
+        "change",
+        () => {
+          apply(true);
+          if (window.matchMedia("(min-width: 768px)").matches) {
+            scrollToGridTopIfNeeded();
+          }
+        },
+        { signal }
+      )
+    );
+    clearBtn?.addEventListener("click", resetFilters, { signal });
+    panelClearBtn?.addEventListener("click", resetFilters, { signal });
+    emptyReset?.addEventListener("click", resetFilters, { signal });
+
+    toggleBtn?.addEventListener(
+      "click",
+      () => setDrawerOpen(toggleBtn.getAttribute("aria-expanded") !== "true"),
+      { signal }
+    );
+    closeBtn?.addEventListener("click", () => setDrawerOpen(false), { signal });
+    applyBtn?.addEventListener(
+      "click",
+      () => {
+        setDrawerOpen(false);
+        scrollToGridTopIfNeeded();
+      },
+      { signal }
+    );
+    backdrop?.addEventListener("click", () => setDrawerOpen(false), { signal });
+
+    // Swipe-right gesture to dismiss mobile filter drawer
+    let drawerStartX: number | null = null;
+    let drawerStartY: number | null = null;
+    drawer?.addEventListener(
+      "touchstart",
+      (e) => {
+        if (drawer.dataset.open !== "true") return;
+        drawerStartX = e.touches[0]?.clientX ?? null;
+        drawerStartY = e.touches[0]?.clientY ?? null;
+      },
+      { passive: true, signal }
+    );
+    drawer?.addEventListener(
+      "touchend",
+      (e) => {
+        if (drawerStartX === null || drawerStartY === null) return;
+        const dx = (e.changedTouches[0]?.clientX ?? drawerStartX) - drawerStartX;
+        const dy = (e.changedTouches[0]?.clientY ?? drawerStartY) - drawerStartY;
+        drawerStartX = null;
+        drawerStartY = null;
+        if (dx > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          setDrawerOpen(false);
+        }
+      },
+      { passive: true, signal }
+    );
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && toggleBtn?.getAttribute("aria-expanded") === "true") {
+          setDrawerOpen(false);
+          toggleBtn.focus();
+        }
+      },
+      { signal }
+    );
+
+    window.matchMedia("(min-width: 768px)").addEventListener(
+      "change",
+      (e) => {
+        if (e.matches) setDrawerOpen(false);
+      },
+      { signal }
+    );
+
+    // 3. Subtle card tilt + spotlight (desktop cursor or passive touch tap feedback)
+    if (!prefersReduced) {
+      grid.querySelectorAll<HTMLElement>("[data-project-card]").forEach((card) => {
+        if (finePointer) {
+          let raf = 0;
+          card.addEventListener(
+            "pointermove",
+            (e) => {
+              const rect = card.getBoundingClientRect();
+              const x = e.clientX - rect.left;
+              const y = e.clientY - rect.top;
+              const px = x / rect.width - 0.5;
+              const py = y / rect.height - 0.5;
+
+              cancelAnimationFrame(raf);
+              raf = requestAnimationFrame(() => {
+                card.style.setProperty("--mx", `${x}px`);
+                card.style.setProperty("--my", `${y}px`);
+                card.style.transition =
+                  "transform 90ms linear, border-color 200ms ease, box-shadow 200ms ease";
+                card.style.transform = `perspective(900px) rotateX(${(-py * 4.4).toFixed(2)}deg) rotateY(${(px * 4.4).toFixed(2)}deg) translateY(-4px)`;
+              });
+            },
+            { signal }
+          );
+
+          card.addEventListener(
+            "pointerleave",
+            () => {
+              cancelAnimationFrame(raf);
+              card.style.transition =
+                "transform 450ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease";
+              card.style.transform = "";
+            },
+            { signal }
+          );
+        } else {
+          let releaseTimer: number | undefined;
+          const resetCard = () => {
+            window.clearTimeout(releaseTimer);
+            card.classList.remove("is-touching");
+            card.style.transition =
+              "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease";
+            card.style.transform = "";
+          };
+
+          card.addEventListener(
+            "pointerdown",
+            (e) => {
+              if (e.pointerType === "mouse") return;
+              window.clearTimeout(releaseTimer);
+              const rect = card.getBoundingClientRect();
+              card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+              card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+              card.classList.add("is-touching");
+              card.style.transition =
+                "transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease";
+              card.style.transform = "scale(0.985)";
+              releaseTimer = window.setTimeout(resetCard, 900);
+            },
+            { passive: true, signal }
+          );
+          card.addEventListener(
+            "pointerup",
+            () => {
+              window.clearTimeout(releaseTimer);
+              releaseTimer = window.setTimeout(resetCard, 150);
+            },
+            { passive: true, signal }
+          );
+          card.addEventListener("pointercancel", resetCard, { passive: true, signal });
+        }
+      });
+    }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        revealObserver?.disconnect();
+        ro.disconnect();
+        cancelAnimationFrame(scrollRaf);
+        document.body.removeAttribute("data-filter-drawer-open");
+        ac.abort();
+      },
+      { once: true, signal }
+    );
+
+    apply(false);
+  }
+
+  initProjectsPage();
+  document.addEventListener("astro:page-load", initProjectsPage);
 </script>

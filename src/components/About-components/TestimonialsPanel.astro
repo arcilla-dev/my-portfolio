@@ -1,0 +1,179 @@
+---
+import { testimonials } from "../../data/testimonials";
+
+interface Props {
+  index: number;
+  total: number;
+  isDefault?: boolean;
+}
+
+const { index, total, isDefault = false } = Astro.props;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+type Token = { text: string; cls?: string };
+type MdLine = Token[];
+
+const mdLines: MdLine[] = [
+  [{ text: "# Testimonials", cls: "text-accent font-medium" }],
+  [{ text: "" }],
+  ...testimonials.flatMap((t, idx) => [
+    [{ text: `## ${t.name} (${t.handle})`, cls: "text-accent" }],
+    [{ text: `- role: ${t.role}`, cls: "text-muted" }],
+    ...(t.rating ? [[{ text: `- rating: ${"★".repeat(t.rating)}${"☆".repeat(5 - t.rating)}`, cls: "text-accent" }]] : []),
+    [{ text: `> ${t.quote}`, cls: "text-fg/90" }],
+    [{ text: `Posted ${t.posted}`, cls: "text-code-comment" }],
+    ...(idx < testimonials.length - 1 ? [[{ text: "" }], [{ text: "---", cls: "text-line" }], [{ text: "" }]] : []),
+  ]),
+];
+
+const rawMarkdown = mdLines.map((line) => line.map((t) => t.text).join("")).join("\n");
+const stepText = `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+---
+
+<article
+  id="panel-testimonials"
+  data-panel="testimonials"
+  data-name="testimonials.md"
+  data-label="Testimonials"
+  data-folder="testimonials"
+  data-copy={rawMarkdown}
+  aria-label="Testimonials"
+  hidden={!isDefault}
+  class="about-panel min-w-0 overflow-hidden rounded-xl border border-line bg-surface/94 shadow-card backdrop-blur-[2px]"
+>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-alt/40 px-4 py-2.5 text-[0.68rem] sm:px-6">
+    <div class="flex min-w-0 items-center gap-2">
+      <span class="font-medium text-accent tabular-nums">{stepText}</span>
+      <span class="truncate text-code-comment">// testimonials / testimonials.md</span>
+    </div>
+    <span class="hidden text-muted sm:inline">Feedback from people I've worked with</span>
+  </div>
+
+  <!-- Reader view: spacious multi-column card grid -->
+  <div data-view="reader" class="space-y-5 px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-7">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-[clamp(1.2rem,3.6vw,1.5rem)] font-medium tracking-tight text-fg">
+          Testimonials
+        </h2>
+        <p class="mt-1 text-[0.8rem] text-muted">
+          Notes from teammates, developers, and clients.
+        </p>
+      </div>
+      <span class="rounded-full border border-line bg-surface-alt px-2.5 py-0.5 text-[0.68rem] text-muted tabular-nums">
+        {testimonials.length} {testimonials.length === 1 ? "review" : "reviews"}
+      </span>
+    </div>
+
+    <ul class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {
+        testimonials.map((t) => (
+          <li
+            data-spotlight-card
+            class="testimonial-card isolate relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt/45 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/50 sm:p-5"
+          >
+            <div
+              class="card-spotlight pointer-events-none absolute inset-0 z-0 text-accent opacity-0 transition-opacity duration-300"
+              aria-hidden="true"
+            ></div>
+
+            <div class="relative z-10 flex flex-1 flex-col gap-3.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                  <span
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-[0.68rem] font-medium text-white"
+                    style={`background: linear-gradient(135deg, hsl(${t.hue ?? 170} 55% 28%), hsl(${((t.hue ?? 170) + 50) % 360} 60% 40%))`}
+                    aria-hidden="true"
+                  >
+                    {initials(t.name)}
+                  </span>
+                  <div class="min-w-0 leading-tight">
+                    <p class="truncate text-[0.78rem] font-medium text-fg">{t.name}</p>
+                    <p class="mt-0.5 truncate text-[0.68rem] text-accent">{t.handle}</p>
+                    <p class="mt-0.5 truncate text-[0.66rem] text-muted">{t.role}</p>
+                  </div>
+                </div>
+
+                {t.rating && (
+                  <span
+                    class="flex shrink-0 gap-0.5 pt-0.5 text-accent"
+                    role="img"
+                    aria-label={`${t.rating} out of 5 stars`}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <svg
+                        viewBox="0 0 24 24"
+                        class:list={["size-3.5", n > (t.rating ?? 0) && "text-line"]}
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />
+                      </svg>
+                    ))}
+                  </span>
+                )}
+              </div>
+
+              <blockquote class="flex-1 rounded-lg border border-line bg-surface/80 p-3.5 text-[0.8rem] leading-[1.72] text-fg/90">
+                <span class="text-code-comment select-none" aria-hidden="true">&gt; </span>
+                {t.quote}
+              </blockquote>
+
+              <p class="text-[0.66rem] text-muted">Posted {t.posted}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <!-- Source view (.md) rendered via typed tokens (no set:html) -->
+  <ol
+    data-view="source"
+    class="m-0 list-none overflow-x-auto px-3 py-5 text-[0.78rem] sm:px-5 md:px-6"
+  >
+    {
+      mdLines.map((line, i) => (
+        <li class="flex min-h-[1.7em] gap-4 rounded-sm px-1 leading-[1.7] text-muted hover:bg-accent-soft/40">
+          <span
+            class="w-6 shrink-0 text-right text-code-comment select-none tabular-nums"
+            aria-hidden="true"
+          >
+            {i + 1}
+          </span>
+          <span class="min-w-0 break-words whitespace-pre-wrap">
+            {line.map((tok) => (tok.cls ? <span class={tok.cls}>{tok.text}</span> : tok.text))}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+</article>
+
+<style>
+  .card-spotlight {
+    background: radial-gradient(
+      220px circle at var(--mx, 50%) var(--my, 50%),
+      currentColor,
+      transparent 70%
+    );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .testimonial-card:hover .card-spotlight {
+      opacity: 0.08;
+    }
+
+    :global([data-theme="light"]) .testimonial-card:hover .card-spotlight {
+      opacity: 0.05;
+    }
+  }
+</style>

@@ -1,97 +1,318 @@
 ---
-import { folders, contacts } from "../../data/about";
+import { folders, contacts, defaultFileId } from "../../data/about";
+import { testimonials } from "../../data/testimonials";
 
+interface Props {
+  activeId?: string;
+}
+
+const { activeId = defaultFileId } = Astro.props;
 const phoneHref = `tel:${contacts.phone.replace(/[^\d+]/g, "")}`;
+const resumeFilename = contacts.resumeHref.split("/").pop() || "resume.pdf";
 
-const summary =
-  "flex cursor-pointer list-none items-center gap-2 outline-none select-none transition-colors focus-visible:text-accent [&::-webkit-details-marker]:hidden";
+const summaryCls =
+  "flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[0.74rem] font-medium text-fg outline-none transition-colors select-none hover:bg-surface-alt/50 hover:text-accent focus-visible:text-accent md:py-2.5 md:text-[0.72rem] [&::-webkit-details-marker]:hidden";
 ---
 
+<!-- Mobile backdrop (anchored between fixed Header and Footer) -->
+<div
+  id="about-backdrop"
+  data-open="false"
+  aria-hidden="true"
+  class="about-backdrop fixed inset-x-0 top-[calc(var(--bar-h)+env(safe-area-inset-top))] bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-30 bg-bg/60 backdrop-blur-[2px] md:hidden"
+></div>
+
 <aside
-  class="shrink-0 border-b border-line bg-surface text-[0.75rem] md:w-[13rem] md:overflow-y-auto md:border-r md:border-b-0 [scrollbar-width:thin]"
+  id="about-drawer"
+  data-open="false"
+  class="about-drawer flex min-h-0 shrink-0 flex-col border-line bg-surface text-[0.75rem] max-md:fixed max-md:top-[calc(var(--bar-h)+env(safe-area-inset-top))] max-md:right-0 max-md:bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] max-md:z-40 max-md:w-[min(20rem,86vw)] max-md:touch-pan-y max-md:border-l max-md:bg-surface/95 max-md:shadow-card max-md:backdrop-blur md:h-full md:w-[15.5rem] md:border-r"
   aria-label="About me files"
 >
-  <!-- personal-info -->
-  <details open class="group/section border-b border-line">
-    <summary class:list={[summary, "px-4 py-3 text-fg hover:text-accent"]}>
-      <svg viewBox="0 0 24 24" class="size-3 -rotate-90 transition-transform group-open/section:rotate-0" fill="currentColor" aria-hidden="true">
-        <path d="M5 8h14l-7 9z" />
-      </svg>
-      personal-info
-    </summary>
-
-    <div class="pb-2">
-      {
-        folders.map((folder) => (
-          <details open={folder.open} class="group/folder">
-            <summary class:list={[summary, "px-4 py-1.5 text-muted hover:text-fg"]}>
-              <svg viewBox="0 0 24 24" class="size-3 transition-transform group-open/folder:rotate-90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-              <svg viewBox="0 0 24 24" class="size-4 text-accent" fill="currentColor" aria-hidden="true">
-                <path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.2h8.5A1.5 1.5 0 0121 8.7v9.8a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z" />
-              </svg>
-              {folder.label}
-            </summary>
-
-            <ul>
-              {folder.files.map((file) => (
-                <li>
-                  <button
-                    type="button"
-                    data-file={file.id}
-                    data-name={file.name}
-                    aria-current="false"
-                    class="flex w-full cursor-pointer items-center gap-2 py-1.5 pr-4 pl-[3.1rem] text-left text-muted outline-none transition-colors hover:bg-accent-soft/60 hover:text-fg focus-visible:text-accent aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent"
-                  >
-                    <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="2" y="5" width="20" height="14" rx="2" />
-                      <path d="M6 15V9l3 3 3-3v6M17 9v6m0 0l-2-2m2 2l2-2" />
-                    </svg>
-                    {file.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))
-      }
+  <!-- Plain-English panel header -->
+  <div class="shrink-0 border-b border-line bg-surface-alt/40 px-4 py-3.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-medium text-fg">Explore files</span>
+      <button
+        id="about-close"
+        type="button"
+        class="grid size-9 cursor-pointer place-items-center rounded-md border border-line bg-surface-alt text-muted outline-none transition-colors hover:border-accent hover:text-accent active:scale-95 focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+        aria-label="Close sections"
+      >
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     </div>
-  </details>
+    <p class="mt-1.5 text-[0.7rem] leading-relaxed text-muted">
+      Click any item below to open it in a tab.
+    </p>
+  </div>
 
-  <!-- contacts -->
-  <details open class="group/section">
-    <summary class:list={[summary, "px-4 py-3 text-fg hover:text-accent"]}>
-      <svg viewBox="0 0 24 24" class="size-3 -rotate-90 transition-transform group-open/section:rotate-0" fill="currentColor" aria-hidden="true">
-        <path d="M5 8h14l-7 9z" />
-      </svg>
-      contacts
-    </summary>
+  <!-- Independent scrollable explorer tree -->
+  <div class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]">
+    <!-- 1. personal-info -->
+    <details open style="--gi: 0" class="about-group group/section border-b border-line">
+      <summary class={summaryCls}>
+        <svg viewBox="0 0 24 24" class="size-3 shrink-0 -rotate-90 transition-transform duration-200 group-open/section:rotate-0" fill="currentColor" aria-hidden="true">
+          <path d="M5 8h14l-7 9z" />
+        </svg>
+        <span class="min-w-0 flex-1 truncate">personal-info</span>
+      </summary>
 
-    <ul class="border-t border-line py-2">
-      <li>
-        <a
-          href={`mailto:${contacts.email}`}
-          class="flex items-center gap-2.5 px-4 py-2 text-muted outline-none transition-colors hover:bg-accent-soft/60 hover:text-accent focus-visible:text-accent"
-        >
-          <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <path d="m3 7 9 6 9-6" />
-          </svg>
-          <span class="break-all">{contacts.email}</span>
-        </a>
-      </li>
-      <li>
-        <a
-          href={phoneHref}
-          class="flex items-center gap-2.5 px-4 py-2 text-muted outline-none transition-colors hover:bg-accent-soft/60 hover:text-accent focus-visible:text-accent"
-        >
-          <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />
-          </svg>
-          <span>{contacts.phone}</span>
-        </a>
-      </li>
-    </ul>
-  </details>
+      <div class="pb-2">
+        {
+          folders.map((folder) => (
+            <details open={folder.open ?? false} class="group/folder">
+              <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-[0.72rem] text-muted outline-none transition-colors select-none hover:bg-surface-alt/40 hover:text-fg focus-visible:text-accent md:py-1.5 [&::-webkit-details-marker]:hidden">
+                <svg viewBox="0 0 24 24" class="size-3 shrink-0 transition-transform duration-200 group-open/folder:rotate-90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+                <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-accent" fill="currentColor" aria-hidden="true">
+                  <path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.2h8.5A1.5 1.5 0 0121 8.7v9.8a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z" />
+                </svg>
+                <span class="min-w-0 flex-1 truncate">{folder.title}</span>
+                <span class="text-[0.62rem] text-code-comment">/{folder.label}</span>
+              </summary>
+
+              <ul>
+                {folder.files.map((file) => {
+                  const isActive = file.id === activeId;
+                  return (
+                    <li class="about-option">
+                      <button
+                        type="button"
+                        data-file={file.id}
+                        data-name={file.name}
+                        data-label={file.label}
+                        data-folder={folder.label}
+                        data-folder-title={folder.title}
+                        aria-current={isActive ? "true" : "false"}
+                        class="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 border-l-2 border-transparent py-2 pr-4 pl-10 text-left text-muted outline-none transition-colors duration-150 hover:bg-accent-soft/55 hover:text-fg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft/75 aria-[current=true]:text-accent md:min-h-0 md:py-1.5"
+                      >
+                        <svg viewBox="0 0 24 24" class="size-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="2" y="5" width="20" height="14" rx="2" />
+                          <path d="M6 15V9l3 3 3-3v6M17 9v6m0 0l-2-2m2 2l2-2" />
+                        </svg>
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-[0.74rem] leading-tight text-inherit">
+                            {file.label}
+                          </span>
+                          <span class="mt-0.5 block truncate text-[0.62rem] text-code-comment">
+                            {file.name}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))
+        }
+      </div>
+    </details>
+
+    <!-- 2. testimonials (moved from the cramped right column into the explorer tree) -->
+    <details style="--gi: 1" class="about-group group/section border-b border-line">
+      <summary class={summaryCls}>
+        <svg viewBox="0 0 24 24" class="size-3 shrink-0 -rotate-90 transition-transform duration-200 group-open/section:rotate-0" fill="currentColor" aria-hidden="true">
+          <path d="M5 8h14l-7 9z" />
+        </svg>
+        <span class="min-w-0 flex-1 truncate">testimonials</span>
+        <span class="rounded border border-line bg-surface-alt px-1.5 py-0.5 text-[0.62rem] font-normal text-muted tabular-nums">
+          {testimonials.length}
+        </span>
+      </summary>
+
+      <ul class="pb-2">
+        <li class="about-option">
+          <button
+            type="button"
+            data-file="testimonials"
+            data-name="testimonials.md"
+            data-label="Testimonials"
+            data-folder="testimonials"
+            data-folder-title="Testimonials"
+            aria-current={activeId === "testimonials" ? "true" : "false"}
+            class="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 border-l-2 border-transparent py-2 pr-4 pl-7 text-left text-muted outline-none transition-colors duration-150 hover:bg-accent-soft/55 hover:text-fg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-[current=true]:border-accent aria-[current=true]:bg-accent-soft/75 aria-[current=true]:text-accent md:min-h-0 md:py-2"
+          >
+            <svg viewBox="0 0 24 24" class="size-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <path d="M8 9h8M8 13h5" />
+            </svg>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-[0.74rem] leading-tight text-inherit">
+                What people say
+              </span>
+              <span class="mt-0.5 block truncate text-[0.62rem] text-code-comment">
+                testimonials.md
+              </span>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </details>
+
+    <!-- 3. contacts -->
+    <details style="--gi: 2" class="about-group group/section">
+      <summary class={summaryCls}>
+        <svg viewBox="0 0 24 24" class="size-3 shrink-0 -rotate-90 transition-transform duration-200 group-open/section:rotate-0" fill="currentColor" aria-hidden="true">
+          <path d="M5 8h14l-7 9z" />
+        </svg>
+        <span class="min-w-0 flex-1 truncate">contacts</span>
+      </summary>
+
+      <ul class="space-y-0.5 px-2 pb-3">
+        <li class="flex items-center gap-1">
+          <a
+            href={`mailto:${contacts.email}`}
+            title={contacts.email}
+            class="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-[0.69rem] text-muted outline-none transition-colors hover:bg-accent-soft/55 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <svg viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
+            <span class="truncate">{contacts.email}</span>
+          </a>
+
+          <button
+            type="button"
+            data-copy-email={contacts.email}
+            class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-transparent text-muted outline-none transition-colors hover:border-line hover:bg-surface-alt hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="Copy email address"
+            title="Copy email"
+          >
+            <svg data-icon-copy viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+            </svg>
+            <svg data-icon-check viewBox="0 0 24 24" class="hidden size-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.5 9.5 17 19 7" />
+            </svg>
+          </button>
+        </li>
+
+        <li>
+          <a
+            href={phoneHref}
+            class="flex min-h-[40px] items-center gap-2 rounded-md px-2 py-2 text-[0.69rem] text-muted outline-none transition-colors hover:bg-accent-soft/55 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <svg viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />
+            </svg>
+            <span class="truncate">{contacts.phone}</span>
+          </a>
+        </li>
+
+        <li class="pt-1.5">
+          <a
+            href={contacts.resumeHref}
+            download={resumeFilename}
+            class="flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-line bg-surface-alt px-3 py-2 text-[0.72rem] font-medium text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <svg viewBox="0 0 24 24" class="size-3.5 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            <span>Download resume</span>
+          </a>
+        </li>
+      </ul>
+      <span id="email-copy-status" class="sr-only" aria-live="polite"></span>
+    </details>
+  </div>
 </aside>
+
+<style>
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .about-drawer {
+      animation: about-sidebar-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .about-group[open] .about-option {
+      animation: about-option-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+  }
+
+  @keyframes about-sidebar-in {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes about-option-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 767px) {
+    :global(body[data-about-drawer-open]) {
+      overflow: hidden;
+    }
+
+    .about-drawer {
+      transform: translateX(100%);
+      visibility: hidden;
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 280ms;
+    }
+
+    .about-drawer[data-open="true"] {
+      transform: translateX(0);
+      visibility: visible;
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+
+    .about-group {
+      opacity: 0;
+      transform: translateX(14px);
+      transition:
+        opacity 200ms ease,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .about-drawer[data-open="true"] .about-group {
+      opacity: 1;
+      transform: translateX(0);
+      transition-delay: calc(var(--gi, 0) * 50ms + 60ms);
+    }
+
+    .about-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .about-backdrop[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-drawer,
+    .about-backdrop,
+    .about-group {
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+</style>
