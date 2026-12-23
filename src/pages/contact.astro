@@ -1,0 +1,1074 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ContactSidebar from "../components/Contact-components/ContactSidebar.astro";
+import GridBackground from "../components/GridBackground.astro"; 
+import { contacts } from "../data/about";
+import { contactFaqs, contactTopics } from "../data/contact";
+
+/**
+ * Paste a Formspree or Web3Forms HTTPS endpoint to send messages directly.
+ * Leave "" to fall back to a pre-filled mailto: draft + copy-snippet notice.
+ */
+const FORM_ENDPOINT = "/api/contact";
+
+const formattedDate = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "2-digit",
+  month: "short",
+})
+  .format(new Date())
+  .replace(",", "");
+
+const inputCls =
+  "w-full rounded-md border border-line bg-bg/75 px-3.5 py-2.5 text-[0.82rem] text-fg placeholder:text-code-comment/80 outline-none transition-[border-color,box-shadow,background-color] hover:border-line focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/25";
+
+const codeLineCls =
+  "code-line flex min-h-[1.72em] gap-3 border-l-2 border-transparent px-3 leading-[1.72] transition-[background-color,border-color] duration-200";
+---
+
+<BaseLayout
+  title="Contact | Josh Nathaniel Arcilla"
+  description="Send a message to Josh Nathaniel Arcilla or browse quick answers about availability, tech stack, and collaboration."
+  current="contact"
+  brand={"<Contact_Me/>"}
+>
+  <main
+    id="main"
+    class="flex h-dvh min-h-0 w-full shrink-0 flex-col overflow-hidden pt-[calc(var(--bar-h)+env(safe-area-inset-top))] pb-[calc(var(--bar-h)+env(safe-area-inset-bottom))] md:flex-row"
+  >
+    <ContactSidebar />
+
+    <section class="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
+      <!-- Static grid background keeps form inputs and FAQ copy calm to read -->
+      <GridBackground class="opacity-60" parallax />
+
+      <div
+        id="contact-scroll"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]"
+      >
+        <!-- Intro header: gives context instead of throwing visitors straight into blank inputs -->
+        <header class="contact-intro border-b border-line bg-surface/65 px-5 py-6 backdrop-blur-[2px] sm:px-6 md:px-8 md:py-7">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="mb-1.5 text-[0.7rem] text-code-comment">// _contact-me</p>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <h1 class="text-[clamp(1.45rem,4vw,1.9rem)] font-normal tracking-tight text-fg">
+                  Contact
+                </h1>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] text-accent">
+                  <span class="size-1.5 rounded-full bg-accent motion-safe:animate-pulse" aria-hidden="true"></span>
+                  <span>Open to opportunities</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <a
+                href="#faq"
+                data-jump-link
+                class="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-[0.72rem] text-muted outline-none transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span>FAQ</span>
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14m0 0-5-5m5 5 5-5" />
+                </svg>
+              </a>
+
+              <!-- Mobile sidebar drawer toggle -->
+              <button
+                id="contact-toggle"
+                type="button"
+                class="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-md border border-line bg-surface-alt px-3 py-1.5 text-[0.72rem] text-fg outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent md:hidden"
+                aria-expanded="false"
+                aria-controls="contact-drawer"
+              >
+                <svg viewBox="0 0 24 24" class="size-3.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+                <span>Direct info</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="mt-2.5 max-w-[66ch] text-[0.8rem] leading-relaxed text-muted">
+            <span class="hidden md:inline">
+              Fill out the form below—the code panel on the right mirrors your message in real time. Grab direct links on the left or scroll down for the FAQ.
+            </span>
+            <span class="md:hidden">
+              Send a message below, scroll down for the FAQ, or tap Direct info for my email, phone, and socials.
+            </span>
+          </p>
+        </header>
+
+        <div class="mx-auto w-full max-w-[70rem] space-y-10 px-5 py-6 sm:px-6 md:px-8 md:py-8 md:pb-12">
+          <!-- Section 01: Form + Live JS Handler Preview -->
+          <section
+            id="message-section"
+            aria-labelledby="message-heading"
+            class="scroll-mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.04fr)] lg:gap-7"
+          >
+            <!-- Left: Form -->
+            <div class="contact-card min-w-0 overflow-hidden rounded-xl border border-line bg-surface/94 shadow-card backdrop-blur-[2px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-alt/40 px-5 py-2.5 text-[0.68rem]">
+                <h2 id="message-heading" class="flex items-center gap-2 font-normal text-muted">
+                  <span class="font-medium text-accent tabular-nums">01</span>
+                  <span class="text-code-comment">// compose_message</span>
+                </h2>
+                <span class="text-muted">Replies in ~24–48h</span>
+              </div>
+
+              <form
+                id="contact-form"
+                data-endpoint={FORM_ENDPOINT}
+                data-recipient={contacts.email}
+                novalidate
+                class="space-y-4 p-5 sm:p-6"
+              >
+                <!-- Honeypot field for bot filtering when using Formspree/Web3Forms -->
+                <input
+                  type="text"
+                  name="_gotcha"
+                  tabindex="-1"
+                  autocomplete="off"
+                  class="hidden"
+                  aria-hidden="true"
+                />
+
+                <!-- Name -->
+                <div class="space-y-1.5">
+                  <label for="contact-name" class="flex items-center justify-between text-[0.74rem] text-fg">
+                    <span>Your name</span>
+                    <span class="text-[0.64rem] text-code-comment">// {"<name/>"}</span>
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="contact-name"
+                      name="name"
+                      type="text"
+                      required
+                      autocomplete="name"
+                      placeholder="Alex Rivera"
+                      data-field="name"
+                      class:list={[inputCls, "pr-9"]}
+                    />
+                    <span
+                      data-error-icon="name"
+                      hidden
+                      aria-hidden="true"
+                      class="field-error pointer-events-none absolute inset-y-0 right-3 flex items-center"
+                    >
+                      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                    </span>
+                  </div>
+                  <p data-error="name" hidden class="field-error text-[0.68rem]"></p>
+                </div>
+
+                <!-- Email -->
+                <div class="space-y-1.5">
+                  <label for="contact-email" class="flex items-center justify-between text-[0.74rem] text-fg">
+                    <span>Email address</span>
+                    <span class="text-[0.64rem] text-code-comment">// {"<email/>"}</span>
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
+                      required
+                      autocomplete="email"
+                      placeholder="alex@company.com"
+                      data-field="email"
+                      class:list={[inputCls, "pr-9"]}
+                    />
+                    <span
+                      data-error-icon="email"
+                      hidden
+                      aria-hidden="true"
+                      class="field-error pointer-events-none absolute inset-y-0 right-3 flex items-center"
+                    >
+                      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
+                    </span>
+                  </div>
+                  <p data-error="email" hidden class="field-error text-[0.68rem]"></p>
+                </div>
+
+                <!-- Topic -->
+                <div class="space-y-1.5">
+                  <label for="contact-topic" class="flex items-center justify-between text-[0.74rem] text-fg">
+                    <span>Topic</span>
+                    <span class="text-[0.64rem] text-code-comment">// {"<topic/>"}</span>
+                  </label>
+                  <select
+                    id="contact-topic"
+                    name="topic"
+                    data-field="topic"
+                    class={inputCls}
+                  >
+                    {contactTopics.map((topic) => <option value={topic}>{topic}</option>)}
+                  </select>
+                </div>
+
+                <!-- Message -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-[0.74rem]">
+                    <label for="contact-message" class="text-fg">Message</label>
+                    <span class="flex items-center gap-2 text-[0.64rem] text-code-comment">
+                      <span id="contact-char-count" class="tabular-nums">0 chars</span>
+                      <span>// _message</span>
+                    </span>
+                  </div>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows="5"
+                    required
+                    data-field="message"
+                    placeholder="Tell me a little about what you're building or how I can help..."
+                    class:list={[inputCls, "min-h-[8.5rem] resize-y leading-relaxed"]}
+                  ></textarea>
+                  <p data-error="message" hidden class="field-error text-[0.68rem]"></p>
+                </div>
+
+                <!-- Live submit feedback -->
+                <div
+                  id="contact-status"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                  class="rounded-md border px-3.5 py-2.5 text-[0.74rem] leading-relaxed"
+                ></div>
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                  <!-- id="sendBtn" intentionally matches document.querySelector('#sendBtn') in the code panel -->
+                  <button
+                    id="sendBtn"
+                    type="submit"
+                    class="submit-sheen relative inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-md border border-accent bg-accent px-5 py-2 text-[0.78rem] font-medium text-bg outline-none transition-[filter,transform,opacity] hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:min-h-[40px] sm:flex-initial"
+                  >
+                    <span id="contact-submit-label">submit-message</span>
+                    <svg viewBox="0 0 24 24" class="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m22 2-7 20-4-9-9-4Z" />
+                      <path d="M22 2 11 13" />
+                    </svg>
+                  </button>
+
+                  <button
+                    id="contact-reset"
+                    type="button"
+                    class="inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-md border border-line bg-surface-alt px-3.5 py-2 text-[0.74rem] text-muted outline-none transition-colors hover:border-accent hover:text-accent active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent sm:min-h-[40px]"
+                  >
+                    clear
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right: Live JS Send-Handler Card (matches the reference concept using <ol>/<li>) -->
+            <div
+              data-spotlight-card
+              class="contact-card contact-card-delay spotlight-surface isolate relative min-w-0 overflow-hidden rounded-xl border border-line bg-surface/94 shadow-card backdrop-blur-[2px]"
+            >
+              <div
+                class="card-spotlight pointer-events-none absolute inset-0 z-0 text-accent opacity-0 transition-opacity duration-300"
+                aria-hidden="true"
+              ></div>
+
+              <div class="relative z-10 flex flex-col">
+                <div class="flex items-center justify-between gap-2 border-b border-line bg-surface-alt/50 px-4 py-2.5 text-[0.7rem]">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <span class="font-medium text-accent tabular-nums">02</span>
+                    <span class="truncate text-fg">sendMessage.js</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    id="copy-snippet-btn"
+                    class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border border-line bg-surface px-2.5 py-1 text-[0.66rem] text-muted outline-none transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+                    aria-label="Copy formatted message snippet"
+                  >
+                    <svg data-icon-copy viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                    </svg>
+                    <svg data-icon-check viewBox="0 0 24 24" class="hidden size-3 text-accent" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12.5 9.5 17 19 7" />
+                    </svg>
+                    <span data-copy-label>copy</span>
+                  </button>
+                </div>
+
+                <p class="border-b border-line/70 bg-surface-alt/20 px-4 py-2 text-[0.68rem] text-code-comment">
+                  // focuses &amp; updates live as you fill out the form
+                </p>
+
+                <ol
+                  class="m-0 list-none overflow-x-auto overscroll-x-contain py-4 text-[0.74rem]"
+                  aria-label="Live JavaScript send handler preview"
+                >
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">01</span>
+                    <span class="whitespace-pre"><span class="text-code-key">const</span> <span class="text-fg">button</span> = document.<span class="text-accent">querySelector</span>(<span class="text-code-string">'#sendBtn'</span>);</span>
+                  </li>
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">02</span>
+                    <span></span>
+                  </li>
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">03</span>
+                    <span class="whitespace-pre"><span class="text-code-key">const</span> <span class="text-fg">message</span> = {"{"}</span>
+                  </li>
+                  <li data-code-line="name" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">04</span>
+                    <span class="min-w-0 break-words whitespace-pre-wrap pl-4 text-muted">name: <span id="preview-name" class="text-code-string">""</span>, <span id="code-err-name" class="field-error text-[0.68rem]"></span></span>
+                  </li>
+                  <li data-code-line="email" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">05</span>
+                    <span class="min-w-0 break-words whitespace-pre-wrap pl-4 text-muted">email: <span id="preview-email" class="text-code-string">""</span>, <span id="code-err-email" class="field-error text-[0.68rem]"></span></span>
+                  </li>
+                  <li data-code-line="topic" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">06</span>
+                    <span class="min-w-0 break-words whitespace-pre-wrap pl-4 text-muted">topic: <span id="preview-topic" class="text-code-string">{JSON.stringify(contactTopics[0])}</span>,</span>
+                  </li>
+                  <li data-code-line="message" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">07</span>
+                    <span class="min-w-0 break-words whitespace-pre-wrap pl-4 text-muted">message: <span id="preview-message" class="text-code-string">""</span>, <span id="code-err-message" class="field-error text-[0.68rem]"></span></span>
+                  </li>
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">08</span>
+                    <span class="pl-4 text-muted">date: <span id="preview-date" class="text-code-string">{JSON.stringify(formattedDate)}</span>,</span>
+                  </li>
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">09</span>
+                    <span class="text-fg">{"};"}</span>
+                  </li>
+                  <li class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">10</span>
+                    <span></span>
+                  </li>
+                  <li data-code-line="send" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">11</span>
+                    <span class="whitespace-pre"><span class="text-fg">button</span>.<span class="text-accent">addEventListener</span>(<span class="text-code-string">'click'</span>, () <span class="text-code-key">=&gt;</span> {"{"}</span>
+                  </li>
+                  <li data-code-line="send" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">12</span>
+                    <span class="pl-4 whitespace-pre"><span class="text-fg">form</span>.<span class="text-accent">send</span>(message); <span id="code-send-state" class="text-code-comment">// ready</span></span>
+                  </li>
+                  <li data-code-line="send" class={codeLineCls}>
+                    <span class="w-5 shrink-0 text-right text-code-comment select-none tabular-nums" aria-hidden="true">13</span>
+                    <span class="text-fg">{"});"}</span>
+                  </li>
+                </ol>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-alt/35 px-4 py-2 text-[0.65rem] text-code-comment">
+                  <span>UTF-8 · JavaScript</span>
+                  <span>{FORM_ENDPOINT ? "mode: fetch POST" : "mode: mailto fallback"}</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 02: FAQ Accordion -->
+          <section
+            id="faq"
+            aria-labelledby="faq-heading"
+            class="contact-faq scroll-mt-6 space-y-4 border-t border-line pt-8"
+          >
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p class="mb-1 flex items-center gap-2 text-[0.7rem]">
+                  <span class="font-medium text-accent tabular-nums">03</span>
+                  <span class="text-code-comment">// faq.md</span>
+                </p>
+                <h2 id="faq-heading" class="text-[clamp(1.2rem,3vw,1.45rem)] font-normal tracking-tight text-fg">
+                  Frequently asked questions
+                </h2>
+                <p class="mt-1 max-w-[60ch] text-[0.78rem] leading-relaxed text-muted">
+                  Quick answers on availability, response time, and what helps me reply faster.
+                </p>
+              </div>
+
+              <a
+                href="#message-section"
+                data-jump-link
+                class="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-[0.72rem] text-muted outline-none transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 19V5m0 0-5 5m5-5 5 5" />
+                </svg>
+                <span>Back to form</span>
+              </a>
+            </div>
+
+            <div class="space-y-3">
+              {
+                contactFaqs.map((item, idx) => (
+                  <article
+                    data-faq-item
+                    data-open={idx === 0 ? "true" : "false"}
+                    data-spotlight-card
+                    class="faq-item spotlight-surface isolate relative overflow-hidden rounded-xl border border-line bg-surface/94 shadow-card transition-colors duration-200 hover:border-accent/45"
+                  >
+                    <div
+                      class="card-spotlight pointer-events-none absolute inset-0 z-0 text-accent opacity-0 transition-opacity duration-300"
+                      aria-hidden="true"
+                    ></div>
+
+                    <h3 class="relative z-10 m-0">
+                      <button
+                        type="button"
+                        data-faq-trigger
+                        aria-expanded={idx === 0 ? "true" : "false"}
+                        aria-controls={`faq-panel-${item.id}`}
+                        class="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[0.82rem] font-medium text-fg outline-none transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                      >
+                        <span class="flex min-w-0 items-center gap-3">
+                          <span class="shrink-0 text-[0.68rem] font-normal text-code-comment tabular-nums" aria-hidden="true">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span>{item.question}</span>
+                        </span>
+
+                        <svg
+                          viewBox="0 0 24 24"
+                          class="faq-chevron size-4 shrink-0 text-muted transition-transform duration-200"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                    </h3>
+
+                    <div
+                      id={`faq-panel-${item.id}`}
+                      data-faq-panel
+                      class="faq-panel relative z-10"
+                    >
+                      <div class="faq-panel-inner">
+                        <p class="border-t border-line/70 px-5 pt-3.5 pb-4 text-[0.78rem] leading-[1.72] text-muted sm:pl-[3.15rem]">
+                          {item.answer}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                ))
+              }
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  /* Theme-safe error styling (Dark + Cool Mist) */
+  .field-error {
+    color: #f87171;
+  }
+
+  :global([data-theme="light"]) .field-error {
+    color: #dc2626;
+  }
+
+  :global([data-invalid="true"]) {
+    border-color: rgba(248, 113, 113, 0.78) !important;
+  }
+
+  :global([data-theme="light"] [data-invalid="true"]) {
+    border-color: rgba(220, 38, 38, 0.72) !important;
+  }
+
+  /* Focus-synced live code lines */
+  .code-line[data-active="true"] {
+    border-left-color: currentColor;
+  }
+
+  .code-line[data-error="true"] {
+    background-color: rgba(248, 113, 113, 0.1);
+    border-left-color: #f87171;
+  }
+
+  :global([data-theme="light"]) .code-line[data-error="true"] {
+    background-color: rgba(220, 38, 38, 0.08);
+    border-left-color: #dc2626;
+  }
+
+  /* FAQ smooth grid-row collapse */
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 260ms;
+  }
+
+  .faq-item[data-open="true"] .faq-panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 0s;
+  }
+
+  .faq-panel-inner {
+    overflow: hidden;
+  }
+
+  .faq-item[data-open="true"] .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-item[data-open="true"] {
+    border-color: rgba(120, 180, 180, 0.38);
+  }
+
+  /* Subtle fine-pointer spotlight (tuned softer for Cool Mist) */
+  .card-spotlight {
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      currentColor,
+      transparent 70%
+    );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .spotlight-surface:hover .card-spotlight {
+      opacity: 0.07;
+    }
+
+    :global([data-theme="light"]) .spotlight-surface:hover .card-spotlight {
+      opacity: 0.045;
+    }
+
+    .submit-sheen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-120%) skewX(-18deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .submit-sheen:hover::after {
+      transform: translateX(120%) skewX(-18deg);
+    }
+  }
+
+  /* Staggered one-time entrance */
+  @media (prefers-reduced-motion: no-preference) {
+    .contact-intro {
+      animation: contact-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .contact-card {
+      animation: contact-rise 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-delay: 75ms;
+    }
+
+    .contact-card-delay {
+      animation-delay: 140ms;
+    }
+
+    .contact-faq {
+      animation: contact-rise 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-delay: 205ms;
+    }
+  }
+
+  @keyframes contact-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-panel,
+    .faq-chevron,
+    .code-line {
+      transition-duration: 0.01ms !important;
+    }
+  }
+  .status-err {
+    border-color: rgba(248, 113, 113, 0.45);
+    background-color: rgba(248, 113, 113, 0.1);
+    color: #f87171;
+  }
+
+  :global([data-theme="light"]) .status-err {
+    border-color: rgba(220, 38, 38, 0.4);
+    background-color: rgba(220, 38, 38, 0.08);
+    color: #b91c1c;
+  }
+</style>
+
+<script>
+  let contactAbort: AbortController | undefined;
+
+  function initContactPage() {
+    contactAbort?.abort();
+    const ac = new AbortController();
+    contactAbort = ac;
+    const { signal } = ac;
+
+    const form = document.getElementById("contact-form") as HTMLFormElement | null;
+    const nameInput = document.getElementById("contact-name") as HTMLInputElement | null;
+    const emailInput = document.getElementById("contact-email") as HTMLInputElement | null;
+    const topicInput = document.getElementById("contact-topic") as HTMLSelectElement | null;
+    const messageInput = document.getElementById("contact-message") as HTMLTextAreaElement | null;
+    const sendBtn = document.getElementById("sendBtn") as HTMLButtonElement | null;
+
+    if (!form || !nameInput || !emailInput || !topicInput || !messageInput || !sendBtn) return;
+
+    const endpoint = (form.dataset.endpoint ?? "").trim();
+    const recipient = (form.dataset.recipient ?? "").trim();
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const charCount = document.getElementById("contact-char-count");
+    const statusBox = document.getElementById("contact-status");
+    const submitLabel = document.getElementById("contact-submit-label");
+    const resetBtn = document.getElementById("contact-reset");
+    const copySnippetBtn = document.getElementById("copy-snippet-btn");
+
+    const previewName = document.getElementById("preview-name");
+    const previewEmail = document.getElementById("preview-email");
+    const previewTopic = document.getElementById("preview-topic");
+    const previewMessage = document.getElementById("preview-message");
+    const previewDate = document.getElementById("preview-date");
+    const codeSendState = document.getElementById("code-send-state");
+
+    // Mobile drawer + mutual exclusion with Header.astro's #menu-toggle
+    const drawer = document.getElementById("contact-drawer");
+    const backdrop = document.getElementById("contact-backdrop");
+    const toggleBtn = document.getElementById("contact-toggle");
+    const closeBtn = document.getElementById("contact-close");
+    const headerMenuBtn = document.getElementById("menu-toggle");
+
+    const setDrawerOpen = (open: boolean) => {
+      if (!drawer || !toggleBtn) return;
+      if (open && headerMenuBtn?.getAttribute("aria-expanded") === "true") {
+        headerMenuBtn.click();
+      }
+      drawer.dataset.open = String(open);
+      backdrop?.setAttribute("data-open", String(open));
+      toggleBtn.setAttribute("aria-expanded", String(open));
+      document.body.toggleAttribute("data-contact-drawer-open", open);
+    };
+
+    toggleBtn?.addEventListener(
+      "click",
+      () => setDrawerOpen(toggleBtn.getAttribute("aria-expanded") !== "true"),
+      { signal }
+    );
+    closeBtn?.addEventListener("click", () => setDrawerOpen(false), { signal });
+    backdrop?.addEventListener("click", () => setDrawerOpen(false), { signal });
+    headerMenuBtn?.addEventListener("click", () => setDrawerOpen(false), { signal });
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && toggleBtn?.getAttribute("aria-expanded") === "true") {
+          setDrawerOpen(false);
+          toggleBtn.focus();
+        }
+      },
+      { signal }
+    );
+
+    window.matchMedia("(min-width: 768px)").addEventListener(
+      "change",
+      (e) => {
+        if (e.matches) setDrawerOpen(false);
+      },
+      { signal }
+    );
+
+    // Swipe right to close mobile drawer
+    if (drawer) {
+      let sx: number | null = null;
+      let sy: number | null = null;
+      drawer.addEventListener(
+        "touchstart",
+        (e) => {
+          sx = e.touches[0]?.clientX ?? null;
+          sy = e.touches[0]?.clientY ?? null;
+        },
+        { passive: true, signal }
+      );
+      drawer.addEventListener(
+        "touchend",
+        (e) => {
+          if (sx === null || sy === null || drawer.dataset.open !== "true") return;
+          const dx = (e.changedTouches[0]?.clientX ?? sx) - sx;
+          const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
+          sx = null;
+          sy = null;
+          if (dx > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            setDrawerOpen(false);
+          }
+        },
+        { passive: true, signal }
+      );
+    }
+
+    // Smooth in-pane jumps (#faq / #message-section)
+    document.querySelectorAll<HTMLAnchorElement>("[data-jump-link]").forEach((link) => {
+      link.addEventListener(
+        "click",
+        (e) => {
+          const href = link.getAttribute("href");
+          if (!href?.startsWith("#")) return;
+          const target = document.querySelector(href);
+          if (!target) return;
+          e.preventDefault();
+          setDrawerOpen(false);
+          target.scrollIntoView({
+            behavior: prefersReduced ? "auto" : "smooth",
+            block: "start",
+          });
+        },
+        { signal }
+      );
+    });
+
+    // Helper for copy icon swap
+    const swapIcons = (btn: HTMLElement, copied: boolean) => {
+      btn.querySelector("[data-icon-copy]")?.classList.toggle("hidden", copied);
+      btn.querySelector("[data-icon-check]")?.classList.toggle("hidden", !copied);
+    };
+
+    const emailCopyBtn = document.querySelector<HTMLButtonElement>("[data-copy-email]");
+    const emailStatus = document.getElementById("contact-email-status");
+    emailCopyBtn?.addEventListener(
+      "click",
+      async () => {
+        const value = emailCopyBtn.dataset.copyEmail ?? "";
+        try {
+          await navigator.clipboard.writeText(value);
+          swapIcons(emailCopyBtn, true);
+          if (emailStatus) emailStatus.textContent = "Email address copied.";
+          window.setTimeout(() => {
+            swapIcons(emailCopyBtn, false);
+            if (emailStatus) emailStatus.textContent = "";
+          }, 1800);
+        } catch {
+          if (emailStatus) emailStatus.textContent = "Copy failed—please copy manually.";
+        }
+      },
+      { signal }
+    );
+
+    // Subtle desktop spotlight tracking
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll<HTMLElement>("[data-spotlight-card]").forEach((card) => {
+        card.addEventListener(
+          "pointermove",
+          (e) => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+            card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+          },
+          { passive: true, signal }
+        );
+      });
+    }
+
+    // Highlight matching code line when focusing fields or hovering Submit
+    const allCodeLines = document.querySelectorAll<HTMLElement>("[data-code-line]");
+    const setActiveCodeLine = (key: string | null) => {
+      allCodeLines.forEach((line) => {
+        const active = key !== null && line.dataset.codeLine === key;
+        line.classList.toggle("bg-accent-soft/75", active);
+        line.classList.toggle("border-accent", active);
+        line.classList.toggle("border-transparent", !active);
+      });
+    };
+
+    [nameInput, emailInput, topicInput, messageInput].forEach((el) => {
+      const key = el.dataset.field ?? null;
+      el.addEventListener("focus", () => setActiveCodeLine(key), { signal });
+      el.addEventListener("blur", () => setActiveCodeLine(null), { signal });
+    });
+    sendBtn.addEventListener("mouseenter", () => setActiveCodeLine("send"), { signal });
+    sendBtn.addEventListener("mouseleave", () => setActiveCodeLine(null), { signal });
+    sendBtn.addEventListener("focus", () => setActiveCodeLine("send"), { signal });
+    sendBtn.addEventListener("blur", () => setActiveCodeLine(null), { signal });
+
+    // Validation + live code sync (errors appear only after blur or submit)
+    type FieldKey = "name" | "email" | "message";
+    const touched = new Set<FieldKey>();
+
+    const fieldMap: Record<FieldKey, HTMLInputElement | HTMLTextAreaElement> = {
+      name: nameInput,
+      email: emailInput,
+      message: messageInput,
+    };
+
+    const setCodeState = (text: string, isError = false) => {
+      if (!codeSendState) return;
+      codeSendState.textContent = text;
+      codeSendState.className = isError ? "field-error" : "text-code-comment";
+    };
+
+    const setFieldError = (field: FieldKey, msg: string) => {
+      const errorEl = form.querySelector<HTMLElement>(`[data-error="${field}"]`);
+      const iconEl = form.querySelector<HTMLElement>(`[data-error-icon="${field}"]`);
+      const codeErr = document.getElementById(`code-err-${field}`);
+      const codeLine = document.querySelector<HTMLElement>(`[data-code-line="${field}"]`);
+
+      if (errorEl) {
+        errorEl.textContent = msg;
+        errorEl.hidden = !msg;
+      }
+      if (iconEl) iconEl.hidden = !msg;
+      if (codeErr) codeErr.textContent = msg ? `// ${msg.toLowerCase()}` : "";
+      codeLine?.toggleAttribute("data-error", Boolean(msg));
+      fieldMap[field].toggleAttribute("data-invalid", Boolean(msg));
+    };
+
+    const validateField = (field: FieldKey): boolean => {
+      const val = fieldMap[field].value.trim();
+      let msg = "";
+      if (field === "name" && !val) msg = "Please enter your name.";
+      if (field === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        msg = "Wrong email address";
+      }
+      if (field === "message" && !val) msg = "Please write a message first.";
+      setFieldError(field, msg);
+      return !msg;
+    };
+
+    const setStatus = (kind: "ok" | "err" | "info" | "", msg: string) => {
+      if (!statusBox) return;
+      statusBox.className = "rounded-md border px-3.5 py-2.5 text-[0.74rem] leading-relaxed";
+      if (!kind || !msg) {
+        statusBox.hidden = true;
+        statusBox.textContent = "";
+        return;
+      }
+      if (kind === "ok") {
+        statusBox.classList.add("border-accent/45", "bg-accent-soft", "text-accent");
+      } else if (kind === "info") {
+        statusBox.classList.add("border-line", "bg-surface-alt", "text-fg");
+      } else {
+        statusBox.classList.add("status-err");
+      }
+      statusBox.textContent = msg;
+      statusBox.hidden = false;
+    };
+
+    const syncPreview = () => {
+      if (previewName) previewName.textContent = JSON.stringify(nameInput.value.trim());
+      if (previewEmail) previewEmail.textContent = JSON.stringify(emailInput.value.trim());
+      if (previewTopic) previewTopic.textContent = JSON.stringify(topicInput.value);
+      if (previewMessage) previewMessage.textContent = JSON.stringify(messageInput.value.trim());
+      if (charCount) {
+        const len = messageInput.value.length;
+        charCount.textContent = `${len} ${len === 1 ? "char" : "chars"}`;
+      }
+    };
+
+    (["name", "email", "message"] as FieldKey[]).forEach((key) => {
+      const el = fieldMap[key];
+      el.addEventListener(
+        "blur",
+        () => {
+          touched.add(key);
+          validateField(key);
+        },
+        { signal }
+      );
+      el.addEventListener(
+        "input",
+        () => {
+          syncPreview();
+          if (touched.has(key)) validateField(key);
+          setCodeState("// ready");
+        },
+        { signal }
+      );
+    });
+    topicInput.addEventListener("change", syncPreview, { signal });
+
+    // Copy snippet button
+    copySnippetBtn?.addEventListener(
+      "click",
+      async () => {
+        const snippet = [
+          "const button = document.querySelector('#sendBtn');",
+          "",
+          "const message = {",
+          `  name: ${JSON.stringify(nameInput.value.trim())},`,
+          `  email: ${JSON.stringify(emailInput.value.trim())},`,
+          `  topic: ${JSON.stringify(topicInput.value)},`,
+          `  message: ${JSON.stringify(messageInput.value.trim())},`,
+          `  date: ${previewDate?.textContent ?? '""'},`,
+          "};",
+          "",
+          "button.addEventListener('click', () => {",
+          "  form.send(message);",
+          "});",
+        ].join("\n");
+
+        const label = copySnippetBtn.querySelector("[data-copy-label]");
+        try {
+          await navigator.clipboard.writeText(snippet);
+          swapIcons(copySnippetBtn, true);
+          if (label) label.textContent = "copied";
+          window.setTimeout(() => {
+            swapIcons(copySnippetBtn, false);
+            if (label) label.textContent = "copy";
+          }, 1800);
+        } catch {
+          if (label) label.textContent = "error";
+        }
+      },
+      { signal }
+    );
+
+    resetBtn?.addEventListener(
+      "click",
+      () => {
+        form.reset();
+        touched.clear();
+        (["name", "email", "message"] as FieldKey[]).forEach((k) => setFieldError(k, ""));
+        setStatus("", "");
+        setCodeState("// ready");
+        syncPreview();
+      },
+      { signal }
+    );
+
+    form.addEventListener(
+      "submit",
+      async (e) => {
+        e.preventDefault();
+        setStatus("", "");
+
+        const keys: FieldKey[] = ["name", "email", "message"];
+        let firstInvalid: HTMLInputElement | HTMLTextAreaElement | null = null;
+        keys.forEach((k) => {
+          touched.add(k);
+          if (!validateField(k) && !firstInvalid) firstInvalid = fieldMap[k];
+        });
+
+        if (firstInvalid) {
+          setCodeState("// fix highlighted fields", true);
+          (firstInvalid as HTMLElement).focus();
+          return;
+        }
+        const gotchaInput = form.querySelector<HTMLInputElement>('input[name="_gotcha"]');
+
+        const payload = {
+          name: nameInput.value.trim(),
+          email: emailInput.value.trim(),
+          topic: topicInput.value,
+          message: messageInput.value.trim(),
+          _gotcha: gotchaInput?.value ?? "",
+        };
+
+        if (!endpoint) {
+          const subject = encodeURIComponent(`[Portfolio] ${payload.topic} — ${payload.name}`);
+          const body = encodeURIComponent(
+            `${payload.message}\n\n— ${payload.name}\nReply-to: ${payload.email}`
+          );
+          setCodeState("// opening mail client...");
+          window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
+          setStatus(
+            "info",
+            `Opening your email app to send to ${recipient}. No mail app? Copy the snippet on the right or copy my email from the sidebar.`
+          );
+          return;
+        }
+
+        sendBtn.disabled = true;
+        if (submitLabel) submitLabel.textContent = "sending...";
+        setCodeState("// sending...");
+
+        let serverError = "";
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await res.json().catch(() => null);
+          if (!res.ok) {
+            serverError = typeof data?.error === "string" ? data.error : "";
+            throw new Error(serverError || `HTTP ${res.status}`);
+          }
+
+          form.reset();
+          touched.clear();
+          syncPreview();
+          setCodeState("// 200 OK — sent!");
+          setStatus("ok", "Message sent! Thanks for reaching out—I'll get back to you soon.");
+        } catch {
+          setCodeState("// error — retry", true);
+          setStatus(
+            "err",
+            serverError ||
+              `Couldn't send right now. Please try again or email ${recipient} directly.`
+          );
+        } finally {
+          sendBtn.disabled = false;
+          if (submitLabel) submitLabel.textContent = "submit-message";
+        }
+      },
+      { signal }
+    );
+
+    // Accessible FAQ Accordion
+    document.querySelectorAll<HTMLElement>("[data-faq-item]").forEach((item) => {
+      const trigger = item.querySelector<HTMLButtonElement>("[data-faq-trigger]");
+      if (!trigger) return;
+      trigger.addEventListener(
+        "click",
+        () => {
+          const open = item.dataset.open !== "true";
+          item.dataset.open = String(open);
+          trigger.setAttribute("aria-expanded", String(open));
+        },
+        { signal }
+      );
+    });
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        document.body.removeAttribute("data-contact-drawer-open");
+        ac.abort();
+      },
+      { once: true, signal }
+    );
+
+    syncPreview();
+  }
+
+  initContactPage();
+  document.addEventListener("astro:page-load", initContactPage);
+</script>

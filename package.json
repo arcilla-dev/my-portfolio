@@ -12,11 +12,14 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/vercel": "^12.0.3",
     "@tailwindcss/vite": "^4.3.4",
     "astro": "^7.4.5",
+    "resend": "^6.51.0",
     "tailwindcss": "^4.3.4"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "vite-plugin-mkcert": "^2.1.0"
   }
 }
